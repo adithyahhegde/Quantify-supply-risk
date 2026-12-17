@@ -1,63 +1,75 @@
 # Quantifying Supply Chain Risk Using Simulation
 
-**Research level:** MBA Supply Chain Analytics — moderate, decision-oriented, and viva-friendly.
+**Programme:** MBA — Supply Chain Analytics  
+**Level:** Moderate, decision-oriented and viva-friendly  
+**Status:** Research design and reproducible analysis scaffold. Empirical findings are pending execution on the source dataset.
 
-## Research direction
+## Working title
 
-**Working title:** *Quantifying Demand and Replenishment Risk in Retail Supply Chains: A Monte Carlo Simulation Approach*
+**Quantifying Delivery Disruption Risk and Evaluating Recovery Strategies: An Empirical Monte Carlo Study of E-Commerce Fulfilment**
 
-The study will use real historical retail demand from the **M5 Walmart Forecasting dataset** as its empirical foundation. It will examine how demand variability interacts with uncertain replenishment lead times and how practical inventory policies change stockout risk and cost.
+## Research question
 
-### Important evidence boundary
+How do observed shipping-time overruns vary across fulfilment segments, how much business value is associated with delayed orders, and how do plausible disruption and recovery scenarios change delivery-risk exposure?
 
-The M5 dataset contains historical product-store sales, calendar information and prices. It does **not** record supplier failures or procurement lead times. Therefore:
-- Demand patterns and demand variability will be measured from the real dataset.
-- Replenishment lead-time uncertainty and supplier disruption events will be explicit simulation assumptions/scenarios, not claimed as observed facts.
-- Results will be described as conditional simulation outcomes, not forecasts of actual Walmart supplier failures.
+## What makes the study more than a generic simulation
 
-The research will not claim that the dataset directly measures supplier reliability.
+1. Measure the size of delivery overruns, not only a yes/no late-delivery label.
+2. Identify where late shipments are concentrated by market and shipping mode, showing sample sizes and uncertainty.
+3. Distinguish late-shipment counts from order value and estimated order-profit proxy associated with delayed orders.
+4. Use Monte Carlo resampling of observed daily order cohorts to estimate the distribution of 30-day late-order exposure.
+5. Stress-test added transport delays and quantify the potential value of a targeted recovery intervention.
+6. Calculate a break-even recovery spend under explicitly stated late-delivery penalty assumptions.
 
-## Planned analysis
+The practical output is a decision guide: where to focus attention, how severe exposure could become, and what an intervention could be worth under different assumptions.
 
-1. Data audit and cleaning; select a manageable, defensible subset of product-store series.
-2. Descriptive statistics: mean, standard deviation, coefficient of variation, zero-demand frequency and seasonality.
-3. Segment products by demand variability/intermittency where appropriate.
-4. Build an interpretable inventory simulation using empirical demand resampling and clearly stated lead-time scenarios.
-5. Compare a baseline replenishment policy with practical safety-stock and contingency-buffer policies.
-6. Report average inventory cost, stockout frequency, service level/fill rate, shortage units and high-percentile cost.
-7. Use confidence intervals and sensitivity analysis to show how conclusions change when disruption assumptions change.
+## Selected dataset
 
-## Complexity guardrails
+**DataCo SMART SUPPLY CHAIN FOR BIG DATA ANALYSIS**, Constante, Silva and Pereira (2019), Mendeley Data, Version 5, DOI: https://doi.org/10.17632/8gx2fvg2k6.5.
 
-- No advanced stochastic optimization, complex copulas, deep learning or opaque models.
-- Use Python with pandas, NumPy, SciPy and Matplotlib.
-- Explain every metric and method in plain language, with a short viva explanation.
-- Keep measured dataset findings separate from assumed scenario inputs and simulated outputs.
-- Do not insert numerical findings until the analysis has actually been run and checked.
+The source describes provisioning, production, sales and commercial distribution activities. Its data dictionary includes actual and scheduled shipping days, shipping mode, market, order region, order quantities, item totals and profit-ratio information. The source page lists a CC BY 4.0 licence.
 
-## Data
+The primary analysis is at **unique order level**, not raw order-item-row level. Several product lines can belong to one order, so treating every line as an independent shipment would overstate the sample size.
 
-Primary source: [M5 Forecasting - Accuracy (Kaggle)](https://www.kaggle.com/competitions/m5-forecasting-accuracy/data)
+### Important scope boundary
 
-A convenient daily-data mirror is [skforecast/m5_daily on Hugging Face](https://huggingface.co/datasets/skforecast/m5_daily).
+This dataset supports analysis of **outbound fulfilment and delivery-delay risk**. It does not provide a clean supplier-level failure history or procurement lead-time record. The paper will not claim to measure supplier failure or upstream procurement reliability.
 
-The raw competition files are not committed to this repository. See [data/README.md](data/README.md) for download and handling instructions.
+Historical shipping times are measured from the dataset. Added disruption days, disruption probabilities, recovery effectiveness and penalty values are simulation assumptions and will be labelled as such.
 
-## Project structure
+## Core method
 
-- `data/raw/`: locally stored original data (not committed)
-- `data/processed/`: reproducible cleaned extracts
-- `notebooks/`: exploratory and simulation notebooks
-- `src/`: reusable analysis and simulation code
-- `results/figures/`: publication-ready figures
-- `results/tables/`: result tables
-- `docs/`: research design, data dictionary and viva notes
-- `paper/`: manuscript drafts and references
+- Data audit and privacy-safe cleaning.
+- Descriptive statistics and group comparisons.
+- Delay overrun: actual shipping days minus scheduled shipping days.
+- Chi-square test for differences in late-delivery proportions, with Cramér's V.
+- Kruskal-Wallis test for differences in delay distributions, with an effect-size estimate.
+- Monte Carlo simulation using resampled historical daily order cohorts.
+- Scenario and sensitivity analysis.
 
-## Reproducibility and integrity
+No machine learning, advanced stochastic optimisation, copulas or complex proofs are required.
 
-All charts and tables in the paper must be generated from retained analysis outputs. Record the dataset version, filters, date range, random seed, simulation count and parameter assumptions. Do not commit personal data or large raw files.
+## Research package
 
-## Current status
+- AGENT_BATCH_PROMPT.md: execution instructions for a coding/research agent.
+- docs/research_design_and_viva_guide.md: approved scope, methods and explainers.
+- docs/literature_review_matrix.md: starting evidence matrix with verified DOI links.
+- data/README.md: source, download and privacy instructions.
+- src/run_analysis.py: reproducible EDA, statistical tests, charts and Monte Carlo scaffold.
 
-Project scaffold and research direction only. No empirical findings or simulation results are claimed yet.
+## Run the analysis
+
+1. Download the CSV from https://data.mendeley.com/datasets/8gx2fvg2k6/5.
+2. Place it at data/raw/DataCoSupplyChainDataset.csv.
+3. Install packages: pip install -r requirements.txt.
+4. Run: python src/run_analysis.py --data data/raw/DataCoSupplyChainDataset.csv.
+
+The script writes aggregated, privacy-safe tables and charts under results/. It does not write personal customer details to output files.
+
+## Research integrity
+
+- The source field Late_delivery_risk is audited for consistency only. It is not used as a predictor or as a substitute for a transparent delay calculation.
+- Revenue or profit associated with a delayed order is called **value exposed**, not actual loss.
+- Counterfactual recovery scenarios are not causal estimates. Mode assignment and route mix may be confounded.
+- No statistical finding is included in the paper until it is generated from the downloaded source data and independently checked.
+- The Capacity Planning paper in the user's Library is a formatting benchmark only. Its data, method, argument and results are not reused.

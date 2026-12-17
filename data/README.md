@@ -1,29 +1,44 @@
-# Data directory
+# Data source and handling
 
-## Primary dataset: M5 Forecasting - Accuracy
+## Primary dataset
 
-Source: https://www.kaggle.com/competitions/m5-forecasting-accuracy/data
+**DataCo SMART SUPPLY CHAIN FOR BIG DATA ANALYSIS**  
+Authors: Fabian Constante, Fernando Silva and António Pereira  
+Mendeley Data, Version 5 (2019)  
+DOI: https://doi.org/10.17632/8gx2fvg2k6.5  
+Landing page: https://data.mendeley.com/datasets/8gx2fvg2k6/5  
+Licence displayed on the source page: CC BY 4.0
 
-Daily-format mirror: https://huggingface.co/datasets/skforecast/m5_daily
+The source page describes structured supply-chain data and an accompanying variable-description file. The data dictionary defines:
+- Days for shipping (real): actual shipping days.
+- Days for shipment (scheduled): scheduled delivery days.
+- Delivery Status and Late_delivery_risk.
+- Shipping Mode, Market and Order Region.
+- Order Item Quantity, Order Item Total and Order Item Profit Ratio.
 
-The dataset includes daily unit sales for 3,049 products across 10 Walmart stores (30,490 product-store time series), product/store hierarchy, calendar events and weekly selling prices. The daily mirror documents 1,969 days from 2011-01-29 through 2016-06-19.
+The data is commonly distributed as a 180,519-row, 53-column CSV, but the analysis script must verify the exact downloaded file's shape and fields rather than assume all mirrors are identical.
 
-### Files likely to be used
+## Download
 
-- `sales_train_validation.csv` or the daily Parquet mirror: historical sales
-- `calendar.csv`: date and event information
-- `sell_prices.csv`: weekly item-store prices
+1. Open the Mendeley Data landing page above.
+2. Download the latest Version 5 files.
+3. Place DataCoSupplyChainDataset.csv in this folder's raw/ subfolder.
+4. Do not commit the raw CSV to GitHub.
 
-### Download and handling
+Main file mirror:
+https://data.mendeley.com/public-files/datasets/8gx2fvg2k6/files/72784be5-36d3-44fe-b75d-0edbf1999f65/file_downloaded
 
-Download the original files from Kaggle after accepting the competition/data terms, or use the daily-format mirror. Place raw files in `data/raw/`. Do not commit large raw files to GitHub. Keep the original data unchanged and write cleaned extracts to `data/processed/`.
+Data dictionary:
+https://data.mendeley.com/public-files/datasets/8gx2fvg2k6/files/29dc7b05-dda6-4834-8354-5b5cc44430df/file_downloaded
 
-### Important limitation
+## Data privacy
 
-The dataset does not include supplier identities, purchase orders, procurement lead times, inventory-on-hand, stockout flags or supplier-failure events. Demand is empirical; replenishment lead times, disruption probability and cost parameters in the simulation must be separately sourced or explicitly labelled as scenario assumptions.
+The raw file may contain customer names, email addresses, customer identifiers, street details, postcodes, coordinates and masked credential fields. The project must load only the fields needed for the study. Do not export or commit these identifiers or attributes. Outputs must be aggregated or de-identified.
 
-### Citation
+## Key modelling limitation
 
-Kaggle. (2019). *M5 Forecasting - Accuracy* [Data set]. https://www.kaggle.com/competitions/m5-forecasting-accuracy/data
+The dataset captures outbound order fulfilment. It does not give a reliable supplier-level failure variable, purchase-order lead time, inventory-on-hand or warehouse stockout history. The paper must not describe shipping delay as supplier failure.
 
-The mirror describes the underlying M5 competition data and its structure: https://huggingface.co/datasets/skforecast/m5_daily
+## Provenance and quality checks
+
+Record the file name, version, byte size and SHA-256 checksum. Check the exact row and column counts, missingness, duplicate order IDs, multiple item lines per order, inconsistent shipping attributes within an order, cancellations and date parsing. Test how the supplied late-delivery label relates to the actual-versus-scheduled shipping-day calculation. Never silently repair or discard rows; quantify each exclusion.
