@@ -242,11 +242,30 @@ def save_descriptive_outputs(orders: pd.DataFrame, quality: dict[str, Any], out:
         late_rate=("is_late", "mean"),
         mean_delay_days=("delay_days", "mean"),
         p90_late_severity_days=("delay_severity", lambda x: x[x > 0].quantile(0.90)),
+        total_order_value=("order_value", "sum"),
         order_value_exposed=("order_value", lambda x: x[orders.loc[x.index, "is_late"]].sum()),
         units_on_late_orders=("order_units", lambda x: x[orders.loc[x.index, "is_late"]].sum()),
     ).reset_index()
-    seg = seg.loc[seg["orders"] >= 30].sort_values("order_value_exposed", ascending=False)
+    seg["value_exposure_rate"] = (
+        seg["order_value_exposed"] / seg["total_order_value"].replace(0, np.nan)
+    )
+    seg = seg.loc[seg["orders"] >= 30].sort_values(
+        ["order_value_exposed", "late_orders"], ascending=False
+    )
     seg.to_csv(tables / "risk_segments_market_shipping_mode.csv", index=False)
+
+    # Pre-specify recovery targets: top quartile of delayed-order value exposure
+    # share among market x shipping-mode segments with at least 100 orders.
+    eligible = seg.loc[seg["orders"] >= 100].copy()
+    if not eligible.empty:
+        target_cutoff = eligible["value_exposure_rate"].quantile(0.75)
+        target_segments = eligible.loc[
+            eligible["value_exposure_rate"] >= target_cutoff,
+            ["market", "shipping_mode", "orders", "late_rate", "value_exposure_rate"]
+        ]
+    else:
+        target_segments = eligible[["market", "shipping_mode", "orders", "late_rate", "value_exposure_rate"]]
+    target_segments.to_csv(tables / "targeted_recovery_segments.csv", index=False)
 
     monthly = orders.groupby("order_month").agg(
         orders=("order_id", "size"),
@@ -369,6 +388,28 @@ def run_monte_carlo(
     rng = np.random.default_rng(seed)
     days = list(day_groups)
     scenario_rows, sensitivity_rows = [], []
+
+    # Define targeted-recovery candidates from the full observed dataset.
+    # The target is the top quartile of value-exposure share among segments
+    # supported by at least 100 unique orders.
+    seg = orders.groupby(["market", "shipping_mode"], dropna=False).agg(
+        orders=("order_id", "size"),
+        total_order_value=("order_value", "sum"),
+        late_order_value=("order_value", lambda x: x[orders.loc[x.index, "is_late"]].sum()),
+    ).reset_index()
+    seg["value_exposure_rate"] = (
+        seg["late_order_value"] / seg["total_order_value"].replace(0, np.nan)
+    )
+    supported = seg.loc[seg["orders"] >= 100].dropna(subset=["value_exposure_rate"])
+    if not supported.empty:
+        cut = supported["value_exposure_rate"].quantile(0.75)
+        target_segments = set(
+            zip(supported.loc[supported["value_exposure_rate"] >= cut, "market"],
+                supported.loc[supported["value_exposure_rate"] >= cut, "shipping_mode"])
+        )
+    else:
+        target_segments = set()
+
     scenarios = {
         "historical_baseline": {"shock_p": 0.00, "shock_days": 0, "recovery_coverage": 0.0, "recovery_days": 0},
         "moderate_stress": {"shock_p": 0.10, "shock_days": 1, "recovery_coverage": 0.0, "recovery_days": 0},
@@ -387,6 +428,10 @@ def run_monte_carlo(
         order_units = sample["order_units"].fillna(0).to_numpy(dtype=float)
         profit = sample["profit_proxy"].fillna(0).to_numpy(dtype=float)
         shock_uniform, recovery_uniform = rng.random(len(sample)), rng.random(len(sample))
+        high_risk_mask = np.array([
+            (market, mode) in target_segments
+            for market, mode in zip(sample["market"], sample["shipping_mode"])
+        ], dtype=bool)
 
         def score(extra_days: np.ndarray, scenario_name: str, treated: int = 0) -> dict[str, Any]:
             delay = actual + extra_days - scheduled
@@ -407,7 +452,9 @@ def run_monte_carlo(
         for name, cfg in scenarios.items():
             shocked = shock_uniform < cfg["shock_p"]
             extra = shocked.astype(float) * cfg["shock_days"]
-            treated_mask = shocked & (recovery_uniform < cfg["recovery_coverage"])
+            # Recovery is restricted to the empirically identified high-exposure
+            # market-mode segments; its effectiveness remains an assumption.
+            treated_mask = shocked & high_risk_mask & (recovery_uniform < cfg["recovery_coverage"])
             if cfg["recovery_days"]:
                 extra = np.maximum(0, extra - treated_mask.astype(float) * cfg["recovery_days"])
             scenario_rows.append(score(extra, name, int(treated_mask.sum())))
@@ -435,6 +482,24 @@ def run_monte_carlo(
         mean_treated_orders=("treated_orders", "mean"),
     ).reset_index()
     summary.to_csv(tables / "monte_carlo_scenario_summary.csv", index=False)
+
+    # Convergence diagnostic: compare cumulative means at increasing run counts.
+    checkpoints = sorted(set(
+        min(n_sims, x) for x in [100, 250, 500, 1000, 1500, 2000, n_sims]
+        if x <= n_sims
+    ))
+    convergence_rows = []
+    for name, group in sim.groupby("scenario"):
+        group = group.sort_values("replication")
+        for checkpoint in checkpoints:
+            partial = group.head(checkpoint)
+            convergence_rows.append({
+                "scenario": name,
+                "replications": checkpoint,
+                "mean_late_orders": partial["late_orders"].mean(),
+                "mean_late_rate": partial["late_rate"].mean(),
+            })
+    pd.DataFrame(convergence_rows).to_csv(tables / "simulation_convergence.csv", index=False)
 
     sens = pd.DataFrame(sensitivity_rows)
     sens_summary = sens.groupby(
@@ -468,6 +533,8 @@ def run_monte_carlo(
         "method": "daily-cohort bootstrap with replacement",
         "replications": n_sims, "horizon_days": horizon_days, "random_seed": seed,
         "scenarios": scenarios, "sensitivity_grid": sensitivity_grid,
+        "target_segment_rule": "Top quartile of late-order value exposure share among market x shipping-mode groups with at least 100 orders.",
+        "target_segments": [list(x) for x in sorted(target_segments)],
         "warning": "Disruption and recovery values are illustrative assumptions, not observed failure probabilities or measured policy effects.",
     }
     (out / "simulation_assumptions.json").write_text(
@@ -517,7 +584,7 @@ def main() -> None:
     orders, quality = load_and_aggregate(args.data)
     args.out.mkdir(parents=True, exist_ok=True)
     safe_cols = [
-        "order_id", "order_date", "actual_days", "scheduled_days", "delay_days",
+        "order_date", "actual_days", "scheduled_days", "delay_days",
         "delay_severity", "is_late", "shipping_mode", "market", "order_region",
         "order_units", "order_value", "profit_proxy", "order_month", "order_day",
     ]
