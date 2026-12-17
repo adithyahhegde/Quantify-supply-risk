@@ -1,9 +1,9 @@
-# Repository-wide agent instructions
+# Repository agent instructions
 
-Read AGENT_BATCH_PROMPT.md before starting any research or code task.
+Before any research or coding task, read AGENT_BATCH_PROMPT.md, docs/research_design_and_viva_guide.md and data/README.md.
 
-Work in coherent batches. Inspect the repository and preserve existing user work. Group dependent edits, analyses, charts, tables and documentation into a complete batch. Run tests and reconcile all numbers before committing. Make one consolidated commit per batch, not one commit per file or a sequence of micro-edits.
+Work in coherent batches, not micro-edits. Inspect the repository and dataset, complete all related changes, analyses, graphs and tables together, validate the batch, then make one consolidated commit. Do not commit one file at a time or wait for user approval between files.
 
-Never fabricate data, results, citations or assumptions. Keep observed DataCo fields separate from simulation inputs and simulated outcomes. The paper is an MBA-level moderate research project: prefer interpretable statistics and transparent Monte Carlo scenarios over advanced modelling. Explain every method in plain language and prepare viva answers.
+The paper is an MBA-level moderate research project. Use real B2B-Parts-Rec purchase-event data and an explainable Monte Carlo model. The dataset has no physical quantities, supplier IDs, observed procurement lead times, inventory balances or stockouts. Never claim actual unit demand, physical stockouts or supplier failure from it. Label replenishment delays as scenario assumptions and reserve cover in demand-event equivalents.
 
-Do not export personal identifiers from the DataCo source dataset. Do not claim supplier failure, procurement lead time, inventory stockout or lost sales because this dataset does not directly record those outcomes.
+No fabricated data, findings or citations. Keep observed data, statistical estimates, simulation assumptions and simulated outputs separate. Explain all methods in viva-friendly language. Preserve all user work and never force-push.

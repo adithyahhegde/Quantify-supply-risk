@@ -1,6 +1,5 @@
 data/raw/*
 data/processed/*
-!data/README.md
 results/**
 !results/.gitkeep
 __pycache__/

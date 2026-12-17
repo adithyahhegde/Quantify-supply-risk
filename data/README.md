@@ -1,44 +1,51 @@
-# Data source and handling
+# Dataset provenance and handling
 
-## Primary dataset
+## Primary dataset: B2B-Parts-Rec
 
-**DataCo SMART SUPPLY CHAIN FOR BIG DATA ANALYSIS**  
-Authors: Fabian Constante, Fernando Silva and António Pereira  
-Mendeley Data, Version 5 (2019)  
-DOI: https://doi.org/10.17632/8gx2fvg2k6.5  
-Landing page: https://data.mendeley.com/datasets/8gx2fvg2k6/5  
-Licence displayed on the source page: CC BY 4.0
+Creators: Francesca Stefano, Francesco Zanichelli and Dietmar Jannach (2026).  
+Zenodo: https://doi.org/10.5281/zenodo.19492687  
+Source repository: https://github.com/Infraste03/B2B-Parts-Rec
 
-The source page describes structured supply-chain data and an accompanying variable-description file. The data dictionary defines:
-- Days for shipping (real): actual shipping days.
-- Days for shipment (scheduled): scheduled delivery days.
-- Delivery Status and Late_delivery_risk.
-- Shipping Mode, Market and Order Region.
-- Order Item Quantity, Order Item Total and Order Item Profit Ratio.
+The Zenodo record describes anonymised real-world B2B industrial procurement transactions collected from a real industrial partner. It reports 24,532 orders, 285,941 order lines, 238 client companies and six years of activity in food/beverage manufacturing supply chains, involving spare parts, machinery components and catalog supplies.
 
-The data is commonly distributed as a 180,519-row, 53-column CSV, but the analysis script must verify the exact downloaded file's shape and fields rather than assume all mirrors are identical.
+The dataset is distributed as six semicolon-separated CSV files, one per year:
+- 2024_full_anonymus_v2_final.csv
+- 2025_full_anonymus_v2_final.csv
+- 2026_full_anonymus_v2_final.csv
+- 2027_full_anonymus_v2_final.csv
+- 2028_full_anonymus_v2_final.csv
+- 2029_full_anonymus_v2_final.csv
 
-## Download
+The source repository uses Git LFS for large data files. Clone it using:
 
-1. Open the Mendeley Data landing page above.
-2. Download the latest Version 5 files.
-3. Place DataCoSupplyChainDataset.csv in this folder's raw/ subfolder.
-4. Do not commit the raw CSV to GitHub.
+    git lfs install
+    git clone https://github.com/Infraste03/B2B-Parts-Rec.git
 
-Main file mirror:
-https://data.mendeley.com/public-files/datasets/8gx2fvg2k6/files/72784be5-36d3-44fe-b75d-0edbf1999f65/file_downloaded
+Use the files under 00-DATA/1_anonymous_dataset/ as the raw input directory. Do not upload the source data to this project repository.
 
-Data dictionary:
-https://data.mendeley.com/public-files/datasets/8gx2fvg2k6/files/29dc7b05-dda6-4834-8354-5b5cc44430df/file_downloaded
+## Fields used
 
-## Data privacy
+- ORDER_ID: anonymised order identifier.
+- CUSTOMER_ID: anonymised industrial customer.
+- REQUEST_DATE: transaction date, shifted by a fixed offset for anonymisation.
+- ITEM_ID: anonymised spare part or catalog item.
+- LINE_ID and MACHINE_ID: production-line and machine context.
+- PRODUCT_MODEL_ID: associated machine/product model.
+- LOCATION: anonymised macro-region.
+- PRICE_EXACT: item price recorded for the transaction.
 
-The raw file may contain customer names, email addresses, customer identifiers, street details, postcodes, coordinates and masked credential fields. The project must load only the fields needed for the study. Do not export or commit these identifiers or attributes. Outputs must be aggregated or de-identified.
+Text embedding/vector fields and descriptive embeddings are not required for this study and should not be loaded.
 
-## Key modelling limitation
+## Critical limitations
 
-The dataset captures outbound order fulfilment. It does not give a reliable supplier-level failure variable, purchase-order lead time, inventory-on-hand or warehouse stockout history. The paper must not describe shipping delay as supplier failure.
+The dataset does not contain physical order quantity, unit consumption, supplier identity, actual supplier lead time, stock-on-hand, reorder point or observed stockout/failure records. Thus, the empirical outcome is purchase-event demand, not physical units consumed. Simulation reserves are measured in demand-event equivalents and must not be presented as units of inventory. Late-replenishment probability and additional delay duration are explicitly stated scenario inputs.
 
-## Provenance and quality checks
+REQUEST_DATE has been shifted by a fixed offset. Relative time gaps can be analysed, but absolute calendar dates, named months/seasons and original event dates must not be interpreted.
 
-Record the file name, version, byte size and SHA-256 checksum. Check the exact row and column counts, missingness, duplicate order IDs, multiple item lines per order, inconsistent shipping attributes within an order, cancellations and date parsing. Test how the supplied late-delivery label relates to the actual-versus-scheduled shipping-day calculation. Never silently repair or discard rows; quantify each exclusion.
+## Privacy and licensing
+
+The records are anonymised. Keep raw records outside the public project repository. Aggregate or pseudonymise output tables; do not publish individual order records. The Zenodo metadata reviewed did not clearly show a separate open-data licence field. Check the record's current access and reuse terms before redistributing any source file or substantial extract. Cite the dataset creators and DOI in the paper.
+
+## Audit requirements
+
+Record downloaded filenames, byte sizes, checksums, row counts, date range, distinct order/customer/item counts, missing values, duplicate order-item keys and date parsing failures. Confirm the exact schema before analysis. Do not assume row counts or field types without checking the files.
