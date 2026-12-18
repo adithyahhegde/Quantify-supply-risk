@@ -1,0 +1,3 @@
+measure,value,interpretation
+frequency_tercile_cutoff,2.1726190476190474,Customer-item series at or above this annualised event rate are classed as higher frequency.
+irregularity_tercile_cutoff,0.9251964423518189,Customer-item series at or above this gap coefficient of variation are classed as more irregular.

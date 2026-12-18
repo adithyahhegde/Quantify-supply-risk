@@ -1,0 +1,59 @@
+{
+  "source_files": [
+    {
+      "file": "2024_full_anonymus_v2_final.csv",
+      "bytes": 31489399,
+      "sha256": "0d140e0bd0328e773814a556d6a206a22e709e33edd4a237b50123402abcc302",
+      "rows": 46470,
+      "invalid_dates": 0
+    },
+    {
+      "file": "2025_full_anonymus_v2_final.csv",
+      "bytes": 35507028,
+      "sha256": "935270a2d39fdd42d3bb3e2903a34665346471769f53bcdb0cd33ca7a86a5c19",
+      "rows": 52395,
+      "invalid_dates": 0
+    },
+    {
+      "file": "2026_full_anonymus_v2_final.csv",
+      "bytes": 32795956,
+      "sha256": "32876a7a9394eec5ee905983957ad5bbe0fa102ac46a1be1d7b3dfba9f9d3c33",
+      "rows": 48419,
+      "invalid_dates": 0
+    },
+    {
+      "file": "2027_full_anonymus_v2_final.csv",
+      "bytes": 34108555,
+      "sha256": "f29dab592e771a5c0e33faeb655c163fcc994b6174575f76f9b1405b16eeb75f",
+      "rows": 50422,
+      "invalid_dates": 0
+    },
+    {
+      "file": "2028_full_anonymus_v2_final.csv",
+      "bytes": 30738439,
+      "sha256": "6bf696b1964bf709177f442baa360d219683fe33263841919bc3c1c395294940",
+      "rows": 45472,
+      "invalid_dates": 0
+    },
+    {
+      "file": "2029_full_anonymus_v2_final.csv",
+      "bytes": 28871011,
+      "sha256": "d2d14e0f0eac21154da0da4eef989866deda166160e600617147f0c1a4c6e859",
+      "rows": 42763,
+      "invalid_dates": 0
+    }
+  ],
+  "files_loaded": 6,
+  "raw_rows_loaded": 285941,
+  "fully_duplicate_rows_removed": 45245,
+  "rows_with_missing_ids_or_dates_excluded": 0,
+  "duplicate_customer_item_order_rows_flagged": 30642,
+  "unique_orders": 24532,
+  "unique_customers": 238,
+  "unique_items": 21143,
+  "unique_customer_item_order_events": 221886,
+  "request_date_min_shifted": "2024-01-02",
+  "request_date_max_shifted": "2029-12-20",
+  "price_missing_events": 0,
+  "note": "REQUEST_DATE is shifted by a fixed offset; only relative intervals are interpreted."
+}

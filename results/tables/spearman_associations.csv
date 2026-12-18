@@ -1,0 +1,5 @@
+measure_x,measure_y,n_customer_item_series,spearman_rho,p_value
+events_per_365_days,machine_breadth,34664,0.29246276581282954,0.0
+events_per_365_days,line_breadth,34664,0.1422380411595216,4.34571428062073e-156
+events_per_365_days,median_event_price,34664,0.006161647359579061,0.25131479827759134
+cv_interarrival,machine_breadth,21764,0.4513121663317597,0.0

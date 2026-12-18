@@ -1,0 +1,44 @@
+{
+  "method": "Paired empirical inter-arrival gap and arrival-date event-count resampling",
+  "replications_per_series_scenario": 1000,
+  "base_replenishment_window_days_assumption": 14,
+  "late_replenishment_scenarios": {
+    "routine_window": {
+      "late_probability": 0.0,
+      "extra_delay_days": 0
+    },
+    "reference_late_receipt": {
+      "late_probability": 0.19,
+      "extra_delay_days": 7
+    },
+    "moderate_stress": {
+      "late_probability": 0.3,
+      "extra_delay_days": 14
+    },
+    "severe_stress": {
+      "late_probability": 0.4,
+      "extra_delay_days": 30
+    }
+  },
+  "reserve_event_equivalents": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "simulation_series_selected": 60,
+  "selection_rule": "Eligible customer-item series with at least five active request dates; sampled across available frequency/irregularity profiles (approximately equal numbers per profile), capped at max-series. Overall Monte Carlo summary is an equally balanced sample-panel comparison, not a population-weighted estimate.",
+  "sensitivity_late_probabilities": [
+    0.1,
+    0.19,
+    0.3
+  ],
+  "sensitivity_extra_delay_days": [
+    7,
+    14,
+    30
+  ],
+  "sensitivity_reserve_event_equivalents": 1,
+  "critical_warning": "No physical quantities, supplier identifiers, actual lead times, inventory or stockout records are available. Reserve values are demand-event equivalents. Outputs are conditional demand-event exposure, not physical stockout probabilities. PRICE_EXACT is treated only as a descriptive unit-price field; no price-weighted loss is estimated.",
+  "reference_note": "19% is the complement of APQC's 81% median on-time benchmark for a cross-company scenario anchor only; it is not measured for this dataset."
+}
