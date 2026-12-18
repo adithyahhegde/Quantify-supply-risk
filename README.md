@@ -61,7 +61,7 @@ Descriptive statistics, purchase-event inter-arrival analysis, frequency/irregul
 
 ## Data acquisition
 
-Clone the source repository with Git LFS enabled, as the CSV files are large. See data/README.md. Do not copy the raw dataset into this repository. The source dataset's Zenodo metadata did not clearly surface a separate open-data licence during this review; check applicable terms before redistribution. Use for research with proper attribution and do not publish raw records.
+Clone the source repository with Git LFS enabled, as the CSV files are large. See data/README.md. Do not copy the raw dataset into this repository. The Zenodo record lists a Creative Commons Attribution 4.0 International (CC BY 4.0) licence. Cite the dataset creators and DOI. Raw records are kept outside this project repository; publish only aggregated, privacy-safe outputs.
 
 ## Run the pipeline
 
