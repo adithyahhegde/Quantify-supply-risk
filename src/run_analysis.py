@@ -169,8 +169,9 @@ def build_profiles(
             "events_per_365_days": count / span * 365.0,
             "mean_interarrival_days": float(np.mean(gaps)),
             "median_interarrival_days": float(np.median(gaps)),
-            "sd_interarrival_days": float(np.std(gaps, ddof=1)) if len(gaps) > 1 else 0.0,
-            "cv_interarrival": float(np.std(gaps, ddof=1) / np.mean(gaps)) if len(gaps) > 1 and np.mean(gaps) else 0.0,
+            # One observed interval cannot establish timing variability.
+            "sd_interarrival_days": float(np.std(gaps, ddof=1)) if len(gaps) > 1 else np.nan,
+            "cv_interarrival": float(np.std(gaps, ddof=1) / np.mean(gaps)) if len(gaps) > 1 and np.mean(gaps) else np.nan,
             "mean_event_price": float(p["mean"]) if pd.notna(p["mean"]) else np.nan,
             "median_event_price": float(p["median"]) if pd.notna(p["median"]) else np.nan,
             "machine_breadth": int(b["machine_breadth"]),
@@ -188,14 +189,19 @@ def build_profiles(
         raise ValueError("No customer-item series with at least two active request dates were found.")
 
     frequency_cut = series["events_per_365_days"].quantile(0.67)
-    irregularity_cut = series["cv_interarrival"].quantile(0.67)
+    valid_cv = series["cv_interarrival"].dropna()
+    if valid_cv.empty:
+        raise ValueError("Insufficient series with at least three active dates to estimate interval irregularity.")
+    irregularity_cut = valid_cv.quantile(0.67)
     series["frequency_profile"] = np.where(
         series["events_per_365_days"] >= frequency_cut,
         "Higher frequency", "Lower frequency",
     )
     series["irregularity_profile"] = np.where(
-        series["cv_interarrival"] >= irregularity_cut,
-        "More irregular", "More regular",
+        series["cv_interarrival"].isna(),
+        "Insufficient gap history",
+        np.where(series["cv_interarrival"] >= irregularity_cut,
+                 "More irregular", "More regular"),
     )
     series["demand_profile"] = (
         series["frequency_profile"] + " / " + series["irregularity_profile"]
@@ -228,26 +234,31 @@ def build_profiles(
     return series, items, cutoffs, demand_processes
 
 
-def simulate_event_count(
+def simulate_event_counts_by_horizon(
     gaps: np.ndarray,
     daily_counts: np.ndarray,
-    horizon_days: float,
+    horizons: list[int],
     rng: np.random.Generator,
-) -> int:
-    """Bootstrap inter-arrival gaps with the event count on each arrival date."""
-    elapsed = 0.0
-    count = 0
+) -> dict[int, int]:
+    """Bootstrap paired arrival gaps and counts for nested replenishment windows."""
+    hs = sorted({int(h) for h in horizons})
+    if not hs:
+        return {}
     if len(gaps) == 0 or len(daily_counts) != len(gaps) + 1:
-        return 0
-    max_iter = int(max(1000, horizon_days * 20))
-    for _ in range(max_iter):
+        return {h: 0 for h in hs}
+    max_horizon = max(hs)
+    elapsed = 0.0
+    arrivals: list[tuple[float, int]] = []
+    for _ in range(max(1000, max_horizon * 20)):
         idx = int(rng.integers(0, len(gaps)))
         elapsed += max(float(gaps[idx]), 1.0)
-        if elapsed > horizon_days:
+        if elapsed > max_horizon:
             break
-        # Gap j ends on active date j+1: preserve the observed pair.
-        count += int(daily_counts[idx + 1])
-    return count
+        arrivals.append((elapsed, int(daily_counts[idx + 1])))
+    return {
+        h: int(sum(count for arrival_time, count in arrivals if arrival_time <= h))
+        for h in hs
+    }
 
 
 def run_simulation(
@@ -292,17 +303,22 @@ def run_simulation(
     for _, row in selected.iterrows():
         key = (row["customer_id"], row["item_id"])
         process = demand_processes[key]
+        horizons = [base_window_days] + [
+            base_window_days + cfg["extra_delay_days"] for cfg in SCENARIOS.values()
+        ]
         for rep in range(n_sims):
-            # The same late/ontime draw is applied to all reserve policies for this run.
+            event_counts = simulate_event_counts_by_horizon(
+                process["gaps"], process["daily_counts"], horizons, rng
+            )
+            late_uniform = rng.random()
             for scenario, cfg in SCENARIOS.items():
-                late = bool(rng.random() < cfg["late_probability"])
+                late = bool(late_uniform < cfg["late_probability"])
                 window = base_window_days + (cfg["extra_delay_days"] if late else 0)
-                demand_events = simulate_event_count(
-                    process["gaps"], process["daily_counts"], window, rng
-                )
+                demand_events = event_counts[window]
                 for reserve in buffers:
                     uncovered = max(demand_events - reserve, 0)
                     run_rows.append({
+                        "demand_profile": row["demand_profile"],
                         "replication": rep,
                         "scenario": scenario,
                         "base_window_days_assumption": base_window_days,
@@ -317,48 +333,61 @@ def run_simulation(
                     })
 
     runs = pd.DataFrame(run_rows)
-    summary = runs.groupby(["scenario", "reserve_event_equivalents"]).agg(
-        mean_demand_events=("demand_events", "mean"),
-        mean_uncovered_events=("uncovered_demand_events", "mean"),
-        median_uncovered_events=("uncovered_demand_events", "median"),
-        p95_uncovered_events=("uncovered_demand_events", lambda x: x.quantile(0.95)),
-        probability_any_uncovered=("any_uncovered_event", "mean"),
-        simulation_rows=("replication", "size"),
-    ).reset_index()
+    def summarise_simulation(frame: pd.DataFrame, columns: list[str]) -> pd.DataFrame:
+        out = frame.groupby(columns).agg(
+            mean_demand_events=("demand_events", "mean"),
+            mean_uncovered_events=("uncovered_demand_events", "mean"),
+            median_uncovered_events=("uncovered_demand_events", "median"),
+            p95_uncovered_events=("uncovered_demand_events", lambda x: x.quantile(0.95)),
+            probability_any_uncovered=("any_uncovered_event", "mean"),
+            simulation_rows=("replication", "size"),
+        ).reset_index()
+        n = out["simulation_rows"].astype(float)
+        p = out["probability_any_uncovered"].astype(float)
+        z = 1.96
+        denom = 1.0 + (z * z / n)
+        centre = (p + z * z / (2.0 * n)) / denom
+        half = z * np.sqrt((p * (1.0 - p) / n) + (z * z / (4.0 * n * n))) / denom
+        out["probability_any_uncovered_ci95_low"] = (centre - half).clip(0, 1)
+        out["probability_any_uncovered_ci95_high"] = (centre + half).clip(0, 1)
+        return out
 
-    # Wilson intervals measure Monte Carlo error, not population sampling error.
-    n = summary["simulation_rows"].astype(float)
-    p = summary["probability_any_uncovered"].astype(float)
-    z = 1.96
-    denom = 1.0 + (z * z / n)
-    centre = (p + z * z / (2.0 * n)) / denom
-    half = z * np.sqrt((p * (1.0 - p) / n) + (z * z / (4.0 * n * n))) / denom
-    summary["probability_any_uncovered_ci95_low"] = (centre - half).clip(0, 1)
-    summary["probability_any_uncovered_ci95_high"] = (centre + half).clip(0, 1)
+    summary = summarise_simulation(runs, ["scenario", "reserve_event_equivalents"])
+    profile_summary = summarise_simulation(
+        runs, ["demand_profile", "scenario", "reserve_event_equivalents"]
+    )
 
     tables_dir = out_dir / "tables"
     figures_dir = out_dir / "figures"
     tables_dir.mkdir(parents=True, exist_ok=True)
     figures_dir.mkdir(parents=True, exist_ok=True)
     summary.to_csv(tables_dir / "monte_carlo_summary.csv", index=False)
+    profile_summary.to_csv(tables_dir / "monte_carlo_by_profile.csv", index=False)
     # Replication-level rows are not exported; aggregate outputs are sufficient
     # and avoid exposing even anonymised source identifiers.
 
     sensitivity_rows = []
     sensitivity_series = selected.copy()
-    for late_probability in [0.10, 0.19, 0.30]:
-        for extra_days in [7, 14, 30]:
-            for _, row in sensitivity_series.iterrows():
-                key = (row["customer_id"], row["item_id"])
-                process = demand_processes[key]
-                for rep in range(max(300, n_sims // 3)):
-                    late = bool(rng.random() < late_probability)
+    late_probabilities = [0.10, 0.19, 0.30]
+    extra_delays = [7, 14, 30]
+    sensitivity_reps = max(500, n_sims)
+    horizons = [base_window_days] + [base_window_days + d for d in extra_delays]
+    for _, row in sensitivity_series.iterrows():
+        key = (row["customer_id"], row["item_id"])
+        process = demand_processes[key]
+        for rep in range(sensitivity_reps):
+            event_counts = simulate_event_counts_by_horizon(
+                process["gaps"], process["daily_counts"], horizons, rng
+            )
+            late_uniform = rng.random()
+            for late_probability in late_probabilities:
+                for extra_days in extra_delays:
+                    late = bool(late_uniform < late_probability)
                     window = base_window_days + (extra_days if late else 0)
-                    demand_events = simulate_event_count(
-                        process["gaps"], process["daily_counts"], window, rng
-                    )
+                    demand_events = event_counts[window]
                     uncovered = max(demand_events - 1, 0)
                     sensitivity_rows.append({
+                        "demand_profile": row["demand_profile"],
                         "late_probability_assumption": late_probability,
                         "extra_delay_days_assumption": extra_days,
                         "reserve_event_equivalents": 1,
@@ -366,13 +395,23 @@ def run_simulation(
                         "any_uncovered_event": uncovered > 0,
                     })
 
-    sensitivity = pd.DataFrame(sensitivity_rows).groupby(
+    sensitivity_raw = pd.DataFrame(sensitivity_rows)
+    sensitivity = sensitivity_raw.groupby(
         ["late_probability_assumption", "extra_delay_days_assumption"]
     ).agg(
         probability_any_uncovered=("any_uncovered_event", "mean"),
         mean_uncovered_events=("uncovered_demand_events", "mean"),
+        simulation_rows=("any_uncovered_event", "size"),
+    ).reset_index()
+    sensitivity_by_profile = sensitivity_raw.groupby(
+        ["demand_profile", "late_probability_assumption", "extra_delay_days_assumption"]
+    ).agg(
+        probability_any_uncovered=("any_uncovered_event", "mean"),
+        mean_uncovered_events=("uncovered_demand_events", "mean"),
+        simulation_rows=("any_uncovered_event", "size"),
     ).reset_index()
     sensitivity.to_csv(tables_dir / "simulation_sensitivity.csv", index=False)
+    sensitivity_by_profile.to_csv(tables_dir / "simulation_sensitivity_by_profile.csv", index=False)
 
     assumptions = {
         "method": "Paired empirical inter-arrival gap and arrival-date event-count resampling",
@@ -381,7 +420,7 @@ def run_simulation(
         "late_replenishment_scenarios": SCENARIOS,
         "reserve_event_equivalents": buffers,
         "simulation_series_selected": int(len(selected)),
-        "selection_rule": "Eligible customer-item series with at least five active request dates; ranked by combined frequency and irregularity percentiles, then capped at max-series.",
+        "selection_rule": "Eligible customer-item series with at least five active request dates; sampled across available frequency/irregularity profiles (approximately equal numbers per profile), capped at max-series. Overall Monte Carlo summary is an equally balanced sample-panel comparison, not a population-weighted estimate.",
         "sensitivity_late_probabilities": [0.10, 0.19, 0.30],
         "sensitivity_extra_delay_days": [7, 14, 30],
         "sensitivity_reserve_event_equivalents": 1,
@@ -394,12 +433,19 @@ def run_simulation(
 
     # Figure 1: inter-arrival gaps across eligible profiles.
     gap_values = np.concatenate([p["gaps"] for p in demand_processes.values()])
+    positive_gaps = gap_values[gap_values > 0]
+    median_gap = float(np.median(positive_gaps))
+    p90_gap = float(np.quantile(positive_gaps, 0.90))
     fig, ax = plt.subplots(figsize=(9, 5.2))
-    ax.hist(gap_values, bins=40, edgecolor="white")
-    ax.axvline(np.median(gap_values), linestyle="--", linewidth=1.5,
-               label=f"Median = {np.median(gap_values):.1f} days")
-    ax.set(title="Observed request inter-arrival gaps",
-           xlabel="Days between distinct request dates",
+    ax.hist(positive_gaps, bins=np.logspace(0, np.log10(max(positive_gaps)), 45),
+            edgecolor="white")
+    ax.set_xscale("log")
+    ax.axvline(median_gap, linestyle="--", linewidth=1.5,
+               label=f"Median = {median_gap:.1f} days")
+    ax.axvline(p90_gap, linestyle=":", linewidth=1.5,
+               label=f"P90 = {p90_gap:.1f} days")
+    ax.set(title="Observed request inter-arrival gaps (log scale)",
+           xlabel="Days between distinct request dates (log scale)",
            ylabel="Customer–item active-day intervals")
     ax.legend()
     fig.tight_layout()
@@ -407,7 +453,8 @@ def run_simulation(
     plt.close(fig)
 
     # Figure 2: frequency-irregularity matrix.
-    plot_df = series.sample(min(5000, len(series)), random_state=seed)
+    plot_pool = series.dropna(subset=["cv_interarrival"])
+    plot_df = plot_pool.sample(min(5000, len(plot_pool)), random_state=seed)
     fig, ax = plt.subplots(figsize=(9, 6))
     sc = ax.scatter(
         plot_df["events_per_365_days"], plot_df["cv_interarrival"],
@@ -457,7 +504,10 @@ def run_simulation(
         values="probability_any_uncovered",
     )
     fig, ax = plt.subplots(figsize=(8, 5.3))
-    image = ax.imshow(pivot.to_numpy(), vmin=0, vmax=1, aspect="auto")
+    vmin, vmax = float(pivot.to_numpy().min()), float(pivot.to_numpy().max())
+    if np.isclose(vmin, vmax):
+        vmax = vmin + 0.01
+    image = ax.imshow(pivot.to_numpy(), vmin=vmin, vmax=vmax, aspect="auto")
     ax.set_xticks(range(len(pivot.columns)), [str(x) for x in pivot.columns])
     ax.set_yticks(range(len(pivot.index)), [f"{x:.0%}" for x in pivot.index])
     ax.set_xlabel("Additional delay days when replenishment is late")
@@ -469,6 +519,23 @@ def run_simulation(
     fig.colorbar(image, ax=ax, label="Probability of any uncovered event")
     fig.tight_layout()
     fig.savefig(figures_dir / "05_disruption_sensitivity.png", dpi=220)
+    plt.close(fig)
+
+    reference_profile = profile_summary.loc[
+        profile_summary["scenario"] == "reference_late_receipt"
+    ]
+    fig, ax = plt.subplots(figsize=(10, 6))
+    for profile, group in reference_profile.groupby("demand_profile"):
+        group = group.sort_values("reserve_event_equivalents")
+        ax.plot(group["reserve_event_equivalents"], group["probability_any_uncovered"],
+                marker="o", linewidth=2, label=profile)
+    ax.set(title="Reserve protection by observed demand profile (reference scenario)",
+           xlabel="Reserve cover (demand-event equivalents)",
+           ylabel="Probability of any uncovered demand event",
+           ylim=(0, 1))
+    ax.legend(fontsize=8)
+    fig.tight_layout()
+    fig.savefig(figures_dir / "06_profile_reserve_comparison.png", dpi=220)
     plt.close(fig)
 
     return summary, sensitivity
