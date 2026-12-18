@@ -11,13 +11,9 @@
 - Added a GitHub Actions workflow that downloads the six public Zenodo files, verifies published MD5 checksums, runs the analysis, uploads a run artifact and commits only aggregate outputs. The workflow is triggered by the code/workflow push. Its run must be checked before treating any result as complete.
 - Literature matrix expanded using publisher/institutional records. A page-range detail for Turrini & Meissner remains to be checked against the publisher before final APA use.
 
-## Remaining critical work
+## Initial blockers resolved
 
-1. Confirm the GitHub Actions run actually downloads, audits and analyses all six files.
-2. Inspect and validate every generated result and rerun reproducibly.
-3. Write the final empirical manuscript with actual observed results, export DOCX/PDF, and complete final QA.
-4. If the workflow cannot access Zenodo, the user must upload a ZIP containing all six files:
-   `2024_full_anonymus_v2_final.csv` through `2029_full_anonymus_v2_final.csv`.
+The six-file source acquisition, empirical run, simulation, manuscript generation and QA were completed on 18 December 2026. See the final completion record below.
 
 
 ## Additional methodological correction - 18 December 2026
@@ -25,3 +21,31 @@
 - Removed price summation and price-weighted simulation output because the source field is unit price and the dataset has no quantity. The analysis now uses median recorded unit price as a separate descriptive variable only; it does not estimate money lost or inventory value.
 - Corrected Turrini and Meissner (2019) metadata to *European Journal of Operational Research*, 273(1), 118-130.
 - Reconciled Zenodo full-dataset totals (24,532 orders / 285,941 lines / 238 companies) against the stricter benchmark subset (24,512 orders / 285,919 lines / 219 customers with at least three interactions). The analysis will compute actual counts directly from downloaded CSVs.
+
+
+## Final completion — 18 December 2026
+
+### Verified execution
+
+- Final GitHub Actions run: https://github.com/adithyahhegde/Quantify-supply-risk/actions/runs/50237836176
+- Final code/workflow SHA: `fcc103e48c8693786700929f324b0e3d11382e0b`.
+- Final run completed successfully: Python syntax validation, six-file Zenodo download, file-integrity checks, statistical profiling, Monte Carlo simulation, results summary, artifact upload and aggregate-results commit all passed.
+- Aggregate output commit is now at the repository head; no raw source data or row-level simulation replications were committed.
+- Final audited data: 285,941 source rows; 45,245 exact duplicate rows removed; 30,642 rows flagged as participating in repeated customer-item-order keys (diagnostic, not another deletion count); 221,886 consolidated purchase-event keys; 24,532 distinct orders; 238 customers; 21,143 items; no missing customer/item/order identifiers or request dates excluded; no invalid request dates in the six files.
+- Profile cut-offs: annualised purchase-event intensity 2.172619; gap coefficient-of-variation 0.925196. Series with fewer than three active dates were labelled insufficient gap history; Monte Carlo selection required at least five active dates.
+- Spearman results: event intensity vs machine breadth rho=.292 (p<.001); vs production-line breadth rho=.142 (p<.001); vs median recorded unit price rho=.006 (p=.251); gap CV vs machine breadth rho=.451 (p<.001). These are descriptive associations, not causal findings.
+- Reference scenario with no reserve: 14.88% probability of any uncovered event; one event-equivalent reserve: 4.54%. Severe stress scenario: 18.68% with no reserve and 6.52% with one event-equivalent reserve. Each aggregate scenario/reserve cell contains 60,000 simulation rows from a balanced panel of 60 customer-item series.
+- Sensitivity at one event-equivalent reserve ranges from 4.49% under 10% late probability/+7 days to 6.07% under 30%/+30 days. These scenario assumptions are not estimates of the industrial partner's supplier reliability.
+- Main simulator correction: inter-arrival gap and event count on the arrival date are resampled as a pair; one simulated arrival path is reused across nested delay windows and common random draws are used for scenario comparisons. Series with insufficient gap history are not assigned a zero CV.
+- PRICE_EXACT is only described as a median unit-price field. No spend, shortage cost, price-weighted exposure or financial loss is estimated because physical quantities are unavailable.
+
+### Deliverables and QA
+
+- A 16-page manuscript was prepared with abstract, research questions, critical literature review, six figures, ten tables, limitations, conclusion, APA-style reference list, reproducibility appendix, viva Q&A and formula/interpretation appendix.
+- Editable DOCX and PDF were rendered and visually inspected. PDF preflight: 16 pages, openable, unencrypted, text-based.
+- Reproducibility artifacts: `results/data_quality_audit.json`, `results/simulation_assumptions.json`, aggregated CSV tables and six figures. The detailed run summary is `reports/empirical_results.md`.
+- The final interpretation is deliberately bounded: simulated uncovered purchase-event exposure, not physical stockouts/service levels, supplier failure probability or shortage cost.
+
+### Status
+
+All project batches are complete. No further scheduled research runs are needed. Raw dataset rows and customer/item identifiers remain excluded from committed outputs.
