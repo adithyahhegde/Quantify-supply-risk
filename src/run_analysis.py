@@ -236,18 +236,19 @@ def simulate_event_count(
     horizon_days: float,
     rng: np.random.Generator,
 ) -> int:
-    """Resample active-day gaps and observed events per active day."""
+    """Bootstrap inter-arrival gaps with the event count on each arrival date."""
     elapsed = 0.0
     count = 0
-    if len(gaps) == 0 or len(daily_counts) == 0:
+    if len(gaps) == 0 or len(daily_counts) != len(gaps) + 1:
         return 0
     max_iter = int(max(1000, horizon_days * 20))
     for _ in range(max_iter):
-        gap = max(float(rng.choice(gaps)), 1.0)
-        elapsed += gap
+        idx = int(rng.integers(0, len(gaps)))
+        elapsed += max(float(gaps[idx]), 1.0)
         if elapsed > horizon_days:
             break
-        count += int(rng.choice(daily_counts))
+        # Gap j ends on active date j+1: preserve the observed pair.
+        count += int(daily_counts[idx + 1])
     return count
 
 
@@ -271,12 +272,22 @@ def run_simulation(
     if eligible.empty:
         raise ValueError("No eligible series with at least five active request dates for simulation.")
 
-    # Select high-frequency and irregular series without dropping their sample support.
-    eligible["rank_score"] = (
-        eligible["events_per_365_days"].rank(pct=True)
-        + eligible["cv_interarrival"].rank(pct=True)
-    )
-    selected = eligible.sort_values("rank_score", ascending=False).head(max_series)
+    # Stratify the Monte Carlo sample across the four demand profiles.
+    # A top-risk-only selection would bias the overall scenario estimates.
+    selected_parts = []
+    profile_groups = list(eligible.groupby("demand_profile", sort=True))
+    per_group = max(1, max_series // max(1, len(profile_groups)))
+    for _, group in profile_groups:
+        n_take = min(per_group, len(group))
+        if n_take:
+            selected_parts.append(group.sample(n=n_take, random_state=seed))
+    selected = pd.concat(selected_parts).drop_duplicates() if selected_parts else eligible.iloc[0:0].copy()
+    if len(selected) < min(max_series, len(eligible)):
+        remaining = eligible.drop(index=selected.index)
+        extra_n = min(max_series - len(selected), len(remaining))
+        if extra_n > 0:
+            selected = pd.concat([selected, remaining.sample(n=extra_n, random_state=seed)])
+    selected = selected.head(max_series).copy()
 
     buffers = [0, 1, 2, 3]
     run_rows = []
@@ -295,8 +306,6 @@ def run_simulation(
                 for reserve in buffers:
                     uncovered = max(demand_events - reserve, 0)
                     run_rows.append({
-                        "customer_id": key[0],
-                        "item_id": key[1],
                         "replication": rep,
                         "scenario": scenario,
                         "base_window_days_assumption": base_window_days,
@@ -322,15 +331,26 @@ def run_simulation(
         simulation_rows=("replication", "size"),
     ).reset_index()
 
+    # Wilson intervals measure Monte Carlo error, not population sampling error.
+    n = summary["simulation_rows"].astype(float)
+    p = summary["probability_any_uncovered"].astype(float)
+    z = 1.96
+    denom = 1.0 + (z * z / n)
+    centre = (p + z * z / (2.0 * n)) / denom
+    half = z * np.sqrt((p * (1.0 - p) / n) + (z * z / (4.0 * n * n))) / denom
+    summary["probability_any_uncovered_ci95_low"] = (centre - half).clip(0, 1)
+    summary["probability_any_uncovered_ci95_high"] = (centre + half).clip(0, 1)
+
     tables_dir = out_dir / "tables"
     figures_dir = out_dir / "figures"
     tables_dir.mkdir(parents=True, exist_ok=True)
     figures_dir.mkdir(parents=True, exist_ok=True)
     summary.to_csv(tables_dir / "monte_carlo_summary.csv", index=False)
-    runs.to_csv(tables_dir / "monte_carlo_replications.csv", index=False)
+    # Replication-level rows are not exported; aggregate outputs are sufficient
+    # and avoid exposing even anonymised source identifiers.
 
     sensitivity_rows = []
-    sensitivity_series = selected.head(min(20, len(selected)))
+    sensitivity_series = selected.copy()
     for late_probability in [0.10, 0.19, 0.30]:
         for extra_days in [7, 14, 30]:
             for _, row in sensitivity_series.iterrows():
@@ -413,11 +433,12 @@ def run_simulation(
 
     # Figure 3: top items by purchase-event count.
     item_table = pd.read_csv(tables_dir / "item_risk_profile.csv")
-    top_items = item_table.head(15)
+    top_items = item_table.head(15).copy()
+    top_items["item_rank_label"] = [f"Rank {i}" for i in range(1, len(top_items) + 1)]
     fig, ax = plt.subplots(figsize=(10, 6))
-    ax.barh(top_items["ITEM_ID"].astype(str)[::-1], top_items["purchase_events"][::-1])
-    ax.set(title="Items with the highest observed purchase-event counts",
-           xlabel="Distinct purchase events", ylabel="Anonymised item ID")
+    ax.barh(top_items["item_rank_label"][::-1], top_items["purchase_events"][::-1])
+    ax.set(title="Highest-frequency item groups (ranked)",
+           xlabel="Distinct purchase events", ylabel="Anonymised item rank")
     fig.tight_layout()
     fig.savefig(figures_dir / "03_top_item_events.png", dpi=220)
     plt.close(fig)
@@ -506,6 +527,13 @@ def main() -> None:
                 "spearman_rho": float(rho), "p_value": float(p_value),
             })
     pd.DataFrame(tests).to_csv(tables_dir / "spearman_associations.csv", index=False)
+    series.groupby("demand_profile", dropna=False).agg(
+        customer_item_series=("event_count", "size"),
+        mean_events_per_365_days=("events_per_365_days", "mean"),
+        median_gap_cv=("cv_interarrival", "median"),
+        mean_machine_breadth=("machine_breadth", "mean"),
+        mean_line_breadth=("line_breadth", "mean"),
+    ).reset_index().to_csv(tables_dir / "demand_profile_summary.csv", index=False)
 
     run_simulation(
         series, demand_processes, args.out_dir,

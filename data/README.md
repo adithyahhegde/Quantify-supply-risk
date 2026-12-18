@@ -1,51 +1,42 @@
 # Dataset provenance and handling
 
-## Primary dataset: B2B-Parts-Rec
+## Primary dataset
 
-Creators: Francesca Stefano, Francesco Zanichelli and Dietmar Jannach (2026).  
-Zenodo: https://doi.org/10.5281/zenodo.19492687  
-Source repository: https://github.com/Infraste03/B2B-Parts-Rec
+Stefano, F., Zanichelli, F., & Jannach, D. (2026). *B2B-Parts-Rec* [Data set]. Zenodo. https://doi.org/10.5281/zenodo.19492687
 
-The Zenodo record describes anonymised real-world B2B industrial procurement transactions collected from a real industrial partner. It reports 24,532 orders, 285,941 order lines, 238 client companies and six years of activity in food/beverage manufacturing supply chains, involving spare parts, machinery components and catalog supplies.
+Zenodo identifies this as a fully anonymised, real-world industrial B2B procurement dataset collected from an industrial partner. It concerns procurement of spare parts, machinery components and catalog supplies in food and beverage manufacturing. The record provides six yearly CSV files, each semicolon-separated, totalling about 193.5 MB. The Zenodo record lists a Creative Commons Attribution 4.0 International (CC BY 4.0) licence; users must attribute the creators and DOI and review the current record terms before reuse.
 
-The dataset is distributed as six semicolon-separated CSV files, one per year:
-- 2024_full_anonymus_v2_final.csv
-- 2025_full_anonymus_v2_final.csv
-- 2026_full_anonymus_v2_final.csv
-- 2027_full_anonymus_v2_final.csv
-- 2028_full_anonymus_v2_final.csv
-- 2029_full_anonymus_v2_final.csv
+**Important metadata reconciliation:** the Zenodo landing-page description and indexed metadata have displayed inconsistent aggregate counts for orders/customers. Do not copy a headline count into the paper. The analysis must compute row counts, distinct order IDs, distinct customers, distinct items and distinct customer-item-order events directly from the six downloaded files and report the definitions used.
 
-The source repository uses Git LFS for large data files. Clone it using:
+## Files
 
-    git lfs install
-    git clone https://github.com/Infraste03/B2B-Parts-Rec.git
+- `2024_full_anonymus_v2_final.csv`
+- `2025_full_anonymus_v2_final.csv`
+- `2026_full_anonymus_v2_final.csv`
+- `2027_full_anonymus_v2_final.csv`
+- `2028_full_anonymus_v2_final.csv`
+- `2029_full_anonymus_v2_final.csv`
 
-Use the files under 00-DATA/1_anonymous_dataset/ as the raw input directory. Do not upload the source data to this project repository.
+The repository uses Git LFS for large files. A reproducible GitHub Actions workflow downloads the six public Zenodo files directly and checks their published MD5 checksums before analysis. Raw rows remain outside this project repository.
 
 ## Fields used
 
-- ORDER_ID: anonymised order identifier.
-- CUSTOMER_ID: anonymised industrial customer.
-- REQUEST_DATE: transaction date, shifted by a fixed offset for anonymisation.
-- ITEM_ID: anonymised spare part or catalog item.
-- LINE_ID and MACHINE_ID: production-line and machine context.
-- PRODUCT_MODEL_ID: associated machine/product model.
-- LOCATION: anonymised macro-region.
-- PRICE_EXACT: item price recorded for the transaction.
+- `ORDER_ID`: anonymised order identifier.
+- `CUSTOMER_ID`: anonymised industrial customer.
+- `REQUEST_DATE`: transaction date shifted by a fixed offset for anonymisation.
+- `ITEM_ID`: anonymised part/catalog item.
+- `LINE_ID`, `MACHINE_ID`, `PRODUCT_MODEL_ID`: operational-use context.
+- `LOCATION`: anonymised macro-region.
+- `PRICE_EXACT`: recorded unit price.
 
-Text embedding/vector fields and descriptive embeddings are not required for this study and should not be loaded.
+Text-vector fields are not required for this study.
 
-## Critical limitations
+## Evidence boundaries
 
-The dataset does not contain physical order quantity, unit consumption, supplier identity, actual supplier lead time, stock-on-hand, reorder point or observed stockout/failure records. Thus, the empirical outcome is purchase-event demand, not physical units consumed. Simulation reserves are measured in demand-event equivalents and must not be presented as units of inventory. Late-replenishment probability and additional delay duration are explicitly stated scenario inputs.
+The dataset does not supply physical order quantity, supplier identifiers, actual procurement lead times, on-hand inventory, reorder points, shortage costs or observed stockout/failure labels. Therefore, empirical demand is purchase-event frequency, not consumed units. Reserves are measured in demand-event equivalents. Machine/line breadth is an observed-use proxy, not proof of criticality. Recorded price is an exposure proxy, not a loss estimate. Delay probabilities and added days are scenario assumptions.
 
-REQUEST_DATE has been shifted by a fixed offset. Relative time gaps can be analysed, but absolute calendar dates, named months/seasons and original event dates must not be interpreted.
+Because `REQUEST_DATE` is shifted by a fixed offset, analyse elapsed intervals between dates, not original dates, seasonality or named calendar periods.
 
-## Privacy and licensing
+## Privacy and quality
 
-The records are anonymised. Keep raw records outside the public project repository. Aggregate or pseudonymise output tables; do not publish individual order records. The Zenodo metadata reviewed did not clearly show a separate open-data licence field. Check the record's current access and reuse terms before redistributing any source file or substantial extract. Cite the dataset creators and DOI in the paper.
-
-## Audit requirements
-
-Record downloaded filenames, byte sizes, checksums, row counts, date range, distinct order/customer/item counts, missing values, duplicate order-item keys and date parsing failures. Confirm the exact schema before analysis. Do not assume row counts or field types without checking the files.
+Do not commit raw customer/item/order identifiers or row-level simulation outputs. Public outputs should be aggregated and use ranked labels rather than source IDs. Audit file sizes, source checksums, row counts, exact duplicate rows, duplicate event keys, missing identifiers/dates, invalid dates, price missingness and distinct entity counts.

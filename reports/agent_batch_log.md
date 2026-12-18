@@ -1,11 +1,20 @@
 # Agent batch log
 
-## Research setup batch — 17 December 2026
+## Urgent execution run - 18 December 2026
 
-Scope: reassessed dataset fit and moved the project from the provisional DataCo delivery-risk direction to B2B-Parts-Rec industrial purchase-event demand. Added/updated the research brief, data handling guide, design/viva guide, literature matrix, manuscript outline, batch agent prompt and reproducible analysis pipeline.
+- Deadline: 6:00 PM IST, 18 December 2026.
+- Verified current repository head before changes: `05c586348591ce8804fe2ca86e835ae6bb1f0991`.
+- Verified B2B-Parts-Rec Zenodo record, source repository schema and public CSV file names/checksums. The Zenodo landing page/metadata currently surfaces conflicting aggregate count descriptions; the paper must compute counts from raw CSVs rather than repeat disputed headline counts.
+- Verified the dataset licence on the Zenodo record as CC BY 4.0. Updated the data guide accordingly.
+- The six CSVs are not attached in this conversation or present in the searchable Library. The execution container has no external DNS/network access, so direct local download failed. No empirical statistics or Monte Carlo outputs have been produced in this runtime.
+- Updated the analytical simulation to resample each inter-arrival gap together with the observed event count on its arrival date, avoiding independent resampling of timing and event size. Changed Monte Carlo sample selection to stratify across frequency/irregularity profiles, added Wilson Monte Carlo intervals, removed row-level replication export and source identifiers from the generated item chart.
+- Added a GitHub Actions workflow that downloads the six public Zenodo files, verifies published MD5 checksums, runs the analysis, uploads a run artifact and commits only aggregate outputs. The workflow is triggered by the code/workflow push. Its run must be checked before treating any result as complete.
+- Literature matrix expanded using publisher/institutional records. A page-range detail for Turrini & Meissner remains to be checked against the publisher before final APA use.
 
-Reason for dataset decision: B2B-Parts-Rec is documented as anonymised real-world industrial procurement data from a real industrial partner, covering spare parts, machinery components and catalog supplies. The source includes transaction dates, item/customer identifiers and machine/production-line context. The dataset does not include physical quantity, suppliers, lead times or inventory. The project therefore measures purchase-event demand and simulates conditional replenishment-delay exposure, rather than claiming actual stockouts or supplier failures.
+## Remaining critical work
 
-Validation: repository structure and dataset-source metadata reviewed. Analysis code is designed to inspect the six semicolon-separated Git-LFS CSVs and fail clearly if data are missing. Numerical analysis has not yet been run because the raw dataset has not been downloaded into this repository/runtime.
-
-Next: run Batch 1 after obtaining the raw files locally; verify data schema and terms before reporting any empirical result.
+1. Confirm the GitHub Actions run actually downloads, audits and analyses all six files.
+2. Inspect and validate every generated result and rerun reproducibly.
+3. Write the final empirical manuscript with actual observed results, export DOCX/PDF, and complete final QA.
+4. If the workflow cannot access Zenodo, the user must upload a ZIP containing all six files:
+   `2024_full_anonymus_v2_final.csv` through `2029_full_anonymus_v2_final.csv`.
