@@ -18,3 +18,10 @@
 3. Write the final empirical manuscript with actual observed results, export DOCX/PDF, and complete final QA.
 4. If the workflow cannot access Zenodo, the user must upload a ZIP containing all six files:
    `2024_full_anonymus_v2_final.csv` through `2029_full_anonymus_v2_final.csv`.
+
+
+## Additional methodological correction - 18 December 2026
+
+- Removed price summation and price-weighted simulation output because the source field is unit price and the dataset has no quantity. The analysis now uses median recorded unit price as a separate descriptive variable only; it does not estimate money lost or inventory value.
+- Corrected Turrini and Meissner (2019) metadata to *European Journal of Operational Research*, 273(1), 118-130.
+- Reconciled Zenodo full-dataset totals (24,532 orders / 285,941 lines / 238 companies) against the stricter benchmark subset (24,512 orders / 285,919 lines / 219 customers with at least three interactions). The analysis will compute actual counts directly from downloaded CSVs.

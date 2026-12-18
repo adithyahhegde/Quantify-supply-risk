@@ -6,7 +6,7 @@ Stefano, F., Zanichelli, F., & Jannach, D. (2026). *B2B-Parts-Rec* [Data set]. Z
 
 Zenodo identifies this as a fully anonymised, real-world industrial B2B procurement dataset collected from an industrial partner. It concerns procurement of spare parts, machinery components and catalog supplies in food and beverage manufacturing. The record provides six yearly CSV files, each semicolon-separated, totalling about 193.5 MB. The Zenodo record lists a Creative Commons Attribution 4.0 International (CC BY 4.0) licence; users must attribute the creators and DOI and review the current record terms before reuse.
 
-**Important metadata reconciliation:** the Zenodo landing-page description and indexed metadata have displayed inconsistent aggregate counts for orders/customers. Do not copy a headline count into the paper. The analysis must compute row counts, distinct order IDs, distinct customers, distinct items and distinct customer-item-order events directly from the six downloaded files and report the definitions used.
+The analysis must still calculate row counts, distinct order IDs, distinct customers, distinct items and distinct customer-item-order events directly from the six downloaded files and report the definitions used. Dataset-level totals must not be confused with the benchmark-filtered subset.
 
 ## Files
 
@@ -33,7 +33,7 @@ Text-vector fields are not required for this study.
 
 ## Evidence boundaries
 
-The dataset does not supply physical order quantity, supplier identifiers, actual procurement lead times, on-hand inventory, reorder points, shortage costs or observed stockout/failure labels. Therefore, empirical demand is purchase-event frequency, not consumed units. Reserves are measured in demand-event equivalents. Machine/line breadth is an observed-use proxy, not proof of criticality. Recorded price is an exposure proxy, not a loss estimate. Delay probabilities and added days are scenario assumptions.
+The dataset does not supply physical order quantity, supplier identifiers, actual procurement lead times, on-hand inventory, reorder points, shortage costs or observed stockout/failure labels. Therefore, empirical demand is purchase-event frequency, not consumed units. Reserves are measured in demand-event equivalents. Machine/line breadth is an observed-use proxy, not proof of criticality. PRICE_EXACT is a recorded unit-price field and is used only descriptively; without quantities it cannot represent spend, shortage cost or lost revenue. Delay probabilities and added days are scenario assumptions.
 
 Because `REQUEST_DATE` is shifted by a fixed offset, analyse elapsed intervals between dates, not original dates, seasonality or named calendar periods.
 

@@ -136,7 +136,7 @@ def build_profiles(
 
     event_groups = events.groupby(["CUSTOMER_ID", "ITEM_ID"], sort=False)
     event_count = event_groups.size()
-    price_summary = event_groups["PRICE_EXACT"].agg(["mean", "median", "sum"])
+    price_summary = event_groups["PRICE_EXACT"].agg(["mean", "median"])
     breadth = raw.groupby(["CUSTOMER_ID", "ITEM_ID"], dropna=False).agg(
         machine_breadth=("MACHINE_ID", "nunique"),
         line_breadth=("LINE_ID", "nunique"),
@@ -173,7 +173,6 @@ def build_profiles(
             "cv_interarrival": float(np.std(gaps, ddof=1) / np.mean(gaps)) if len(gaps) > 1 and np.mean(gaps) else 0.0,
             "mean_event_price": float(p["mean"]) if pd.notna(p["mean"]) else np.nan,
             "median_event_price": float(p["median"]) if pd.notna(p["median"]) else np.nan,
-            "price_proxy_sum": float(p["sum"]) if pd.notna(p["sum"]) else np.nan,
             "machine_breadth": int(b["machine_breadth"]),
             "line_breadth": int(b["line_breadth"]),
             "model_breadth": int(b["model_breadth"]),
@@ -207,7 +206,6 @@ def build_profiles(
         customers=("CUSTOMER_ID", "nunique"),
         mean_recorded_price=("PRICE_EXACT", "mean"),
         median_recorded_price=("PRICE_EXACT", "median"),
-        transaction_price_proxy=("PRICE_EXACT", "sum"),
     ).reset_index()
     item_breadth = raw.groupby("ITEM_ID").agg(
         machines=("MACHINE_ID", "nunique"),
@@ -294,7 +292,6 @@ def run_simulation(
     for _, row in selected.iterrows():
         key = (row["customer_id"], row["item_id"])
         process = demand_processes[key]
-        event_price = float(row["mean_event_price"]) if pd.notna(row["mean_event_price"]) else 0.0
         for rep in range(n_sims):
             # The same late/ontime draw is applied to all reserve policies for this run.
             for scenario, cfg in SCENARIOS.items():
@@ -317,7 +314,6 @@ def run_simulation(
                         "reserve_event_equivalents": reserve,
                         "uncovered_demand_events": uncovered,
                         "any_uncovered_event": bool(uncovered > 0),
-                        "price_proxy_exposure": uncovered * event_price,
                     })
 
     runs = pd.DataFrame(run_rows)
@@ -327,7 +323,6 @@ def run_simulation(
         median_uncovered_events=("uncovered_demand_events", "median"),
         p95_uncovered_events=("uncovered_demand_events", lambda x: x.quantile(0.95)),
         probability_any_uncovered=("any_uncovered_event", "mean"),
-        mean_price_proxy_exposure=("price_proxy_exposure", "mean"),
         simulation_rows=("replication", "size"),
     ).reset_index()
 
@@ -356,7 +351,6 @@ def run_simulation(
             for _, row in sensitivity_series.iterrows():
                 key = (row["customer_id"], row["item_id"])
                 process = demand_processes[key]
-                event_price = float(row["mean_event_price"]) if pd.notna(row["mean_event_price"]) else 0.0
                 for rep in range(max(300, n_sims // 3)):
                     late = bool(rng.random() < late_probability)
                     window = base_window_days + (extra_days if late else 0)
@@ -370,7 +364,6 @@ def run_simulation(
                         "reserve_event_equivalents": 1,
                         "uncovered_demand_events": uncovered,
                         "any_uncovered_event": uncovered > 0,
-                        "price_proxy_exposure": uncovered * event_price,
                     })
 
     sensitivity = pd.DataFrame(sensitivity_rows).groupby(
@@ -378,12 +371,11 @@ def run_simulation(
     ).agg(
         probability_any_uncovered=("any_uncovered_event", "mean"),
         mean_uncovered_events=("uncovered_demand_events", "mean"),
-        mean_price_proxy_exposure=("price_proxy_exposure", "mean"),
     ).reset_index()
     sensitivity.to_csv(tables_dir / "simulation_sensitivity.csv", index=False)
 
     assumptions = {
-        "method": "Empirical inter-arrival gap resampling with observed active-day event counts",
+        "method": "Paired empirical inter-arrival gap and arrival-date event-count resampling",
         "replications_per_series_scenario": n_sims,
         "base_replenishment_window_days_assumption": base_window_days,
         "late_replenishment_scenarios": SCENARIOS,
@@ -393,7 +385,7 @@ def run_simulation(
         "sensitivity_late_probabilities": [0.10, 0.19, 0.30],
         "sensitivity_extra_delay_days": [7, 14, 30],
         "sensitivity_reserve_event_equivalents": 1,
-        "critical_warning": "No physical quantities, supplier identifiers or actual lead times are available. Reserve values are demand-event equivalents. Outputs are conditional exposure proxies, not physical stockout probabilities.",
+        "critical_warning": "No physical quantities, supplier identifiers, actual lead times, inventory or stockout records are available. Reserve values are demand-event equivalents. Outputs are conditional demand-event exposure, not physical stockout probabilities. PRICE_EXACT is treated only as a descriptive unit-price field; no price-weighted loss is estimated.",
         "reference_note": "19% is the complement of APQC's 81% median on-time benchmark for a cross-company scenario anchor only; it is not measured for this dataset.",
     }
     (out_dir / "simulation_assumptions.json").write_text(
@@ -515,7 +507,7 @@ def main() -> None:
     for x, y in [
         ("events_per_365_days", "machine_breadth"),
         ("events_per_365_days", "line_breadth"),
-        ("events_per_365_days", "price_proxy_sum"),
+        ("events_per_365_days", "median_event_price"),
         ("cv_interarrival", "machine_breadth"),
     ]:
         pair = series[[x, y]].dropna()

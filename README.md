@@ -12,7 +12,7 @@ How does historical purchase-event demand at customer–item level, combined wit
 
 ## Dataset selected
 
-B2B-Parts-Rec is an anonymised dataset of real-world industrial B2B procurement transactions collected from an industrial partner. The Zenodo record reports 24,532 orders, 285,941 order lines, 238 industrial client companies and six years of activity, covering spare parts, machinery components and catalog supplies.
+B2B-Parts-Rec is an anonymised dataset of real-world industrial B2B procurement transactions collected from an industrial partner. The current Zenodo record describes 24,532 orders, 285,941 order lines and 238 industrial client companies across six years. Its benchmark subset uses 219 customers with at least three interactions (24,512 orders and 285,919 order lines); do not conflate the subset with the full release.
 
 - Zenodo record: https://doi.org/10.5281/zenodo.19492687
 - Dataset repository and documentation: https://github.com/Infraste03/B2B-Parts-Rec
