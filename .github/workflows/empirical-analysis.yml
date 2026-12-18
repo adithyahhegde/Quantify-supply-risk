@@ -35,6 +35,9 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
+      - name: Validate Python syntax
+        run: python -m py_compile src/run_analysis.py
+
       - name: Download and verify the public source dataset
         shell: bash
         run: |
@@ -78,7 +81,9 @@ jobs:
           root = Path("results")
           audit = json.loads((root / "data_quality_audit.json").read_text())
           sim = pd.read_csv(root / "tables/monte_carlo_summary.csv")
-          profiles = pd.read_csv(root / "tables/demand_profile_summary.csv")
+          profile_mix = pd.read_csv(root / "tables/demand_profile_summary.csv")
+          sim_profiles = pd.read_csv(root / "tables/monte_carlo_by_profile.csv")
+          sens = pd.read_csv(root / "tables/simulation_sensitivity.csv")
           spearman_path = root / "tables/spearman_associations.csv"
           spearman = pd.read_csv(spearman_path) if spearman_path.exists() else pd.DataFrame()
           lines = [
@@ -95,11 +100,17 @@ jobs:
               f"- Customers: {audit['unique_customers']:,}; items: {audit['unique_items']:,}; orders: {audit['unique_orders']:,}",
               f"- Shifted date interval (used only for interval derivation): {audit['request_date_min_shifted']} to {audit['request_date_max_shifted']}",
               "",
-              "## Demand profiles",
-              profiles.to_markdown(index=False),
+              "## Observed demand profiles",
+              profile_mix.to_markdown(index=False),
               "",
-              "## Monte Carlo aggregate",
+              "## Monte Carlo results by demand profile",
+              sim_profiles.to_markdown(index=False),
+              "",
+              "## Overall Monte Carlo comparison",
               sim.to_markdown(index=False),
+              "",
+              "## Scenario sensitivity (one-event reserve)",
+              sens.to_markdown(index=False),
               "",
               "## Spearman associations",
               spearman.to_markdown(index=False) if len(spearman) else "No association met the predefined support checks.",
@@ -140,7 +151,9 @@ jobs:
             results/tables/spearman_associations.csv \
             results/tables/demand_profile_summary.csv \
             results/tables/monte_carlo_summary.csv \
+            results/tables/monte_carlo_by_profile.csv \
             results/tables/simulation_sensitivity.csv \
+            results/tables/simulation_sensitivity_by_profile.csv \
             results/figures/*.png \
             reports/empirical_results.md
           if git diff --cached --quiet; then
