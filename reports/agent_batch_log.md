@@ -130,3 +130,14 @@ All project batches are complete. No further scheduled research runs are needed.
 - Root cause: Pandoc's resource search path contained only the repository root, while figure paths are authored relative to `paper/research_paper_draft.md`. Updated the Pandoc resource path to include the `paper` directory so the existing relative image references resolve to the validated `results/figures/` assets.
 - This correction does not alter empirical outputs or manuscript claims. Next Actions run must confirm six embedded images, readable PDF extraction, required result values and successful artifact/commit steps before final-document status is granted.
 - No raw transaction rows or customer/item identifiers are committed.
+
+
+## Final manuscript rendering success — 20 December 2026
+
+- Re-inspected live main before recording this result. Current main head is `e64a1454934164f200635fe4667fc471ce5ee403`.
+- GitHub Actions run `50630513263` completed with overall conclusion `success` at 2026-12-20 13:26:01 UTC. The empirical analysis job and dependent `render-manuscript` job both passed.
+- The empirical job re-downloaded all six Zenodo CSV files, checked each published MD5, ran syntax validation, regenerated statistical profiles and Monte Carlo outputs using the committed configuration (1,000 replications, seed 42, 14-day base window, 60 eligible series), and committed only aggregated results. No raw transaction rows or customer/item identifiers were committed.
+- The manuscript-rendering job successfully resolved and embedded all six relative-path figure assets, generated `paper/final/research_paper.docx` and `paper/final/research_paper.pdf`, and passed its assertions for six or more embedded DOCX media files, PDF length of at least eight pages, and required content including the abstract, references, key scenario values and viva appendix.
+- Final manuscript binary commit: `e64a1454934164f200635fe4667fc471ce5ee403` (`Add validated research manuscript DOCX and PDF`). Files are present on main: `paper/final/research_paper.docx` (1,025,888 bytes) and `paper/final/research_paper.pdf` (884,979 bytes).
+- Final manuscript artifact: `final-supply-risk-manuscript`, artifact ID `17367508148`, 1,683,137 bytes, SHA-256 `5f0758f05f2a2bbf116adea657e6d71430a34b2b0776715abe839d693e6f4f93`, retained until 2027-01-19 13:25:57 UTC.
+- QA boundary: automated renderability, embedded-figure, page-count and text-presence checks passed. A human visual inspection of every PDF page (cropping, chart legibility, widow/orphan lines and APA hanging-indent layout) was not performed in this run. Therefore describe the documents as generated and automated-QA-passed, not as manually proofread or institutionally approved.
