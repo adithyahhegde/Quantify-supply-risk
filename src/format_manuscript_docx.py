@@ -172,5 +172,29 @@ if first is not None and first.text != "PES UNIVERSITY":
     spacer = first.insert_paragraph_before("")
     spacer.paragraph_format.space_after = Pt(4)
 
+
+# Apply APA-style 0.5-inch hanging indents to reference entries while retaining
+# the PES template's 1.5 line spacing and Times New Roman typography.
+in_references = False
+reference_count = 0
+for p in doc.paragraphs:
+    text = p.text.strip()
+    style_name = p.style.name if p.style else "Normal"
+    if text.lower() in {"references", "7. references", "8. references", "9. references"}:
+        in_references = True
+        continue
+    if in_references and (style_name.startswith("Heading") or text.lower().startswith("appendix")):
+        break
+    if in_references and text:
+        p.paragraph_format.left_indent = Inches(0.5)
+        p.paragraph_format.first_line_indent = Inches(-0.5)
+        p.paragraph_format.line_spacing = 1.5
+        p.paragraph_format.space_after = Pt(8)
+        p.alignment = WD_ALIGN_PARAGRAPH.LEFT
+        reference_count += 1
+
+if reference_count == 0:
+    raise SystemExit("APA formatting QA failed: no reference entries found after References heading")
+
 doc.save(path)
-print(f"Formatted {path}: A4, template margins, Times New Roman 12 pt, 1.5 spacing, border and title page.")
+print(f"Formatted {path}: A4, template margins, Times New Roman 12 pt, 1.5 spacing, border, title page and APA hanging-indent references ({reference_count} entries).")
