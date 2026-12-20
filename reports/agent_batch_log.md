@@ -114,3 +114,10 @@ All project batches are complete. No further scheduled research runs are needed.
 - Updated the paper's table/figure register. Figure files are the six validated outputs under `results/figures/`; no identifiers are shown in the ranked-item figure.
 - Commits: `cae2b6230c86776545f8e784b6955b9e1a94c41e` (numbered tables/figures and interval interpretation); `94b6bdf7f1ffea7ba529559617b4e0edbe91d005` (fresh reproduction audit log).
 - Remaining submission blocker: regenerate final DOCX and PDF from the latest expanded Markdown source and perform a visual page-layout review. The previously attached binary drafts predate the latest figure and literature integration and must not be represented as final.
+
+
+## Automated manuscript rendering pipeline — 20 December 2026
+
+- Added a dependent GitHub Actions job, `render-manuscript`, which runs only after the empirical analysis job succeeds. It uses Pandoc to convert the latest `paper/research_paper_draft.md` into editable DOCX with numbered sections, table of contents and embedded relative-path figures, then LibreOffice to render PDF.
+- Added QA assertions for both binary files, at least six embedded DOCX figures, minimum PDF page count and presence of required results and viva sections. The workflow is configured to commit the rendered DOCX/PDF under `paper/final/` and upload a 30-day artifact only after QA passes.
+- Workflow change committed as `105a11503a388e70d94842aff7fddb39c1421375`. The resulting GitHub Actions run `50624542079` was in progress at the time of this log entry; its manuscript-rendering job has not yet been verified. Do not treat DOCX/PDF as final until that job passes and the generated files are inspected.
