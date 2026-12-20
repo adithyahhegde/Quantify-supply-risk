@@ -162,3 +162,16 @@ All project batches are complete. No further scheduled research runs are needed.
 - Public metadata cross-check completed on 20 Dec 2026. The Zenodo record confirms the six CSV names and published MD5 checksums, CC BY 4.0 licence, creators and DOI. Publisher/institutional records confirm Tang (2006), Tomlin (2006), Ho et al. (2015), Snyder et al. (2016), Lengu et al. (2014), Pennings et al. (2017), Turrini and Meissner (2019), Ye et al. (2022), and do Rego and de Mesquita (2015) metadata/DOIs. APQC's page reports 81.0% median original-request-date on-time receipt across 2,205 companies; its 19% complement remains only a scenario anchor, not dataset-specific supplier performance.
 - The critical literature matrix in `docs/literature_review_matrix.md` contains 12 entries with research question, evidence/data, method, findings, limitations and relevance, followed by a gap synthesis. The manuscript itself contains the integrated critical synthesis and bounded research gap; the full matrix remains a supporting repository document.
 - Current completion gate: update the DOCX formatter to apply APA 7 hanging indents to reference entries, rerun CI, and re-inspect the regenerated PDF. No new empirical claim or model change is warranted by this run.
+
+
+## APA 7 reference formatting update — 20 December 2026, 17:21 UTC
+
+- Re-inspected main before editing. The previous head was `75c239399dcdd547cbbf37c811db34580ed0442f`.
+- Confirmed the manuscript's reference heading is exactly `References`, followed by the appendix headings. The existing formatter applied general paragraph styling but did not set APA hanging indents.
+- Updated `src/format_manuscript_docx.py` to apply a 0.5-inch left indent and -0.5-inch first-line indent to each reference paragraph, retaining the PES template's Times New Roman 12 pt and 1.5 line spacing. The formatter now fails if it cannot locate any reference entries.
+- Updated the workflow path filter so changes to the DOCX formatter actually trigger CI. Added DOCX-level assertions that every reference entry has the required hanging indent.
+- Formatter commit: `33f4bdf574de5e3612e9374cf123807a556823b4`.
+- Workflow QA commit: `ece99ebcd94bd048add1e7ad6880ed013a96d532`.
+- Fresh GitHub Actions run `50656016136` was started for `ece99ebcd94bd048add1e7ad6880ed013a96d532`. At the time of this log entry, dependency installation was still running; the analysis and manuscript-rendering jobs have not yet completed. No successful APA-format QA claim is made yet.
+- Zenodo's live record was rechecked on 20 December 2026: DOI `10.5281/zenodo.19492687`, six yearly CSVs and published MD5 checksums remain listed. The dataset description confirms 24,532 orders, 285,941 order lines and 238 companies; its dates are shifted for anonymisation. The repository's interpretation limits remain unchanged.
+- Next gate: wait for run `50656016136`, inspect its analyse and render-manuscript job conclusions, download and inspect the newly generated PDF, verify APA indents and pagination, and record the actual outcome. Do not treat the code change alone as proof that the rendered PDF is correct.
