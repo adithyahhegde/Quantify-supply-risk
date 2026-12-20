@@ -190,12 +190,9 @@ jobs:
           pandoc paper/research_paper_draft.md \
             --from markdown+pipe_tables+implicit_figures \
             --to docx \
-            --number-sections \
-            --toc \
             --resource-path=.:paper \
-            --metadata title="Quantifying Replenishment Disruption Risk for Industrial Spare Parts" \
-            --metadata author="Adithya H Hegde" \
             --output paper/final/research_paper.docx
+          python src/format_manuscript_docx.py paper/final/research_paper.docx
           libreoffice --headless --convert-to pdf \
             --outdir paper/final paper/final/research_paper.docx
           test -s paper/final/research_paper.docx
@@ -207,24 +204,36 @@ jobs:
           from pathlib import Path
           from zipfile import ZipFile
           from pypdf import PdfReader
+          from docx import Document
+          from docx.oxml.ns import qn
 
           docx = Path("paper/final/research_paper.docx")
           pdf = Path("paper/final/research_paper.pdf")
           with ZipFile(docx) as archive:
               media = [n for n in archive.namelist() if n.startswith("word/media/")]
+          doc = Document(docx)
+          section = doc.sections[0]
+          assert abs(section.page_width.inches - 8.2677) < 0.02, "DOCX is not A4 width"
+          assert abs(section.page_height.inches - 11.6929) < 0.02, "DOCX is not A4 height"
+          assert abs(section.left_margin.inches - 1.25) < 0.03, "Unexpected left margin"
+          assert abs(section.right_margin.inches - 1.0) < 0.03, "Unexpected right margin"
+          assert section._sectPr.find(qn("w:pgBorders")) is not None, "Missing page border"
+          assert doc.paragraphs[0].text == "PES UNIVERSITY", "Missing institutional title page"
           reader = PdfReader(str(pdf))
+          page = reader.pages[0].mediabox
+          assert abs(float(page.width) - 595.276) < 1.0 and abs(float(page.height) - 841.89) < 1.0, "PDF is not A4"
           text = "\\n".join(page.extract_text() or "" for page in reader.pages)
           required = [
-              "Abstract", "References", "14.88%", "4.54%",
-              "18.68%", "6.52%", "Appendix B", "Viva preparation"
+              "PES UNIVERSITY", "ADITHYA H HEGDE", "Abstract", "References",
+              "14.88%", "4.54%", "18.68%", "6.52%", "Appendix B", "Viva preparation"
           ]
           missing = [term for term in required if term.lower() not in text.lower()]
           assert len(media) >= 6, f"Expected six embedded figures; found {len(media)}"
           assert len(reader.pages) >= 8, f"Unexpectedly short PDF: {len(reader.pages)} pages"
           assert not missing, f"Missing required manuscript content: {missing}"
           print(f"DOCX: {docx.stat().st_size:,} bytes; embedded figures: {len(media)}")
-          print(f"PDF: {pdf.stat().st_size:,} bytes; pages: {len(reader.pages)}")
-          print("Manuscript content and figure QA passed.")
+          print(f"PDF: {pdf.stat().st_size:,} bytes; pages: {len(reader.pages)}; A4 layout verified")
+          print("Manuscript content, template layout and figure QA passed.")
           PY
 
       - name: Commit final manuscript deliverables
