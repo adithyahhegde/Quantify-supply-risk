@@ -161,7 +161,13 @@ jobs:
             echo "No generated output changes to commit."
           else
             git commit -m "Add reproducible empirical supply-risk results"
-            git push
+            for attempt in 1 2 3; do
+              git fetch origin main
+              git rebase origin/main
+              if git push origin HEAD:main; then break; fi
+              if [ "$attempt" -eq 3 ]; then echo "Push failed after three safe rebase attempts"; exit 1; fi
+              sleep 3
+            done
           fi
 
 # Fresh independent reproduction requested 20 Dec 2026 after literature and manuscript audit.
@@ -265,7 +271,13 @@ jobs:
             echo "Final manuscript binaries are unchanged."
           else
             git commit -m "Add validated research manuscript DOCX and PDF"
-            git push
+            for attempt in 1 2 3; do
+              git fetch origin main
+              git rebase origin/main
+              if git push origin HEAD:main; then break; fi
+              if [ "$attempt" -eq 3 ]; then echo "Push failed after three safe rebase attempts"; exit 1; fi
+              sleep 3
+            done
           fi
 
       - name: Upload final manuscript artifact
