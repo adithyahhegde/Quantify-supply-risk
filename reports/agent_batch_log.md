@@ -105,3 +105,12 @@ All project batches are complete. No further scheduled research runs are needed.
 - Rechecked public source metadata on 20 Dec 2026. Zenodo v1 was published 10 Apr 2026 and modified 20 Nov 2026; its six CSV file MD5 checksums, CC BY 4.0 licence, authors and dataset citation remain consistent. The source GitHub repository explicitly documents the fixed-offset REQUEST_DATE shift. APQC's current metric page continues to report 81.0% median and n=2,205 for original-request-date on-time receipt; the 19% complement remains an external scenario assumption only.
 - Remaining work: produce and QA final DOCX/PDF renderings directly from the latest expanded Markdown manuscript (the existing attached DOCX/PDF are working drafts and are not yet guaranteed to contain the latest critical literature synthesis). Verify final table/figure numbering, APA 7 formatting, references and page layout. Do not mark submission-ready until those binary deliverables have been regenerated and checked.
 - No raw records, customer identifiers or item identifiers were added to the public repository.
+
+
+## Final empirical output comparison and manuscript visual integration — 20 December 2026
+
+- Verified the fresh GitHub Actions run `50618581230` and inspected its uploaded artifact. The artifact's audit JSON, assumptions JSON, all aggregate CSV outputs and empirical-results report are byte-for-byte identical to the current committed main-branch versions. The six generated PNGs match their committed Git blob SHA-1 values exactly.
+- Added numbered table captions and six relative-path figure embeds to `paper/research_paper_draft.md`. Added the Wilson 95% interval table for reference and severe-stress scenarios and clarified that these intervals quantify Monte Carlo uncertainty conditional on the selected 60-series panel, not uncertainty from panel selection or scenario misspecification.
+- Updated the paper's table/figure register. Figure files are the six validated outputs under `results/figures/`; no identifiers are shown in the ranked-item figure.
+- Commits: `cae2b6230c86776545f8e784b6955b9e1a94c41e` (numbered tables/figures and interval interpretation); `94b6bdf7f1ffea7ba529559617b4e0edbe91d005` (fresh reproduction audit log).
+- Remaining submission blocker: regenerate final DOCX and PDF from the latest expanded Markdown source and perform a visual page-layout review. The previously attached binary drafts predate the latest figure and literature integration and must not be represented as final.
