@@ -84,7 +84,13 @@ Generated tables and graphs are written under results/. The GitHub Actions workf
 
 ## Manuscript and submission files
 
-The editable DOCX and PDF working renderings are attached in the associated ChatGPT conversation. Check faculty-specific front matter and formatting requirements before final submission.
+The current generated manuscript files are committed on `main`:
+
+- [Editable Word manuscript](paper/final/research_paper.docx)
+- [PDF manuscript](paper/final/research_paper.pdf)
+- [Markdown source](paper/research_paper_draft.md)
+
+The DOCX/PDF were generated from the committed Markdown source by GitHub Actions run [50630513263](https://github.com/adithyahhegde/Quantify-supply-risk/actions/runs/50630513263). Both the empirical-analysis and render-manuscript jobs passed. Automated QA confirmed six or more embedded figures, a PDF of at least eight pages, and presence of required findings and viva content. This is automated document QA, not a substitute for faculty-specific formatting review or page-by-page human proofreading.
 
 ## Research integrity
 
