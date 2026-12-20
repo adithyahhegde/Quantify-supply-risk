@@ -175,3 +175,13 @@ All project batches are complete. No further scheduled research runs are needed.
 - Fresh GitHub Actions run `50656016136` was started for `ece99ebcd94bd048add1e7ad6880ed013a96d532`. At the time of this log entry, dependency installation was still running; the analysis and manuscript-rendering jobs have not yet completed. No successful APA-format QA claim is made yet.
 - Zenodo's live record was rechecked on 20 December 2026: DOI `10.5281/zenodo.19492687`, six yearly CSVs and published MD5 checksums remain listed. The dataset description confirms 24,532 orders, 285,941 order lines and 238 companies; its dates are shifted for anonymisation. The repository's interpretation limits remain unchanged.
 - Next gate: wait for run `50656016136`, inspect its analyse and render-manuscript job conclusions, download and inspect the newly generated PDF, verify APA indents and pagination, and record the actual outcome. Do not treat the code change alone as proof that the rendered PDF is correct.
+
+
+## Workflow concurrency correction — 21 December 2026, 03:50 IST
+
+- Inspected the latest GitHub Actions run `50656016136` directly. The analysis job passed; manuscript rendering and all content/layout assertions passed (DOCX 1,026,905 bytes, six embedded figures; PDF 901,081 bytes, 16 A4 pages). The final commit step failed only at `git push` with a non-fast-forward rejection.
+- Confirmed the generated document commit existed only in the failed runner's local history (`b8d9fe2`) and was not present on `main`. Existing older manuscript deliverables remain on `main`; therefore the APA update is not yet confirmed in the branch.
+- Hardened both aggregate-results and manuscript commit steps in `.github/workflows/empirical-analysis.yml`: after creating a local commit, each step now fetches `origin/main`, rebases its local commit onto the current branch, and retries a normal fast-forward push up to three times. No force push is used; conflicts remain fatal and visible.
+- Workflow correction commit: `2e5b2848448aa27c0943336b87b662b9654275e1`.
+- Public source rechecked on 21 Dec 2026: Zenodo record `10.5281/zenodo.19492687` still lists six CSV files and their MD5 checksums (2024 `fdd55b6232235217ae9a09da2b95c024`; 2025 `af7694454c76e1a65cbc34729761a517`; 2026 `ece67af8b11d00e1faf404c65dc48908`; 2027 `97ef8521ba1fea33d93f39643b5336df`; 2028 `e81491571d694eb502789da7c07986de`; 2029 `eb0e67cc9f5240304bab8f931cfaf0af`).
+- Next gate: inspect the workflow run triggered by this correction, verify both jobs and ensure the regenerated DOCX/PDF are actually committed on `main`. The 16-page PDF was programmatically checked but not visually inspected page-by-page in this run; that remains an explicit manual QA limitation.
