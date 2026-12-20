@@ -43,6 +43,8 @@ The B2B-Parts-Rec release (Stefano et al., 2026) supplies the empirical domain c
 
 The primary source is B2B-Parts-Rec (Stefano et al., 2026), an anonymised industrial B2B procurement dataset distributed as six semicolon-separated yearly CSV files. The uploaded archive passed its ZIP integrity test. Each CSV was parsed successfully and its SHA-256 hash matched the corresponding value in the repository's committed data-quality audit.
 
+**Table 1. Dataset audit and analytical sample**
+
 | Audit measure | Result |
 |---|---:|
 | Source files | 6 |
@@ -60,6 +62,10 @@ The exact-duplicate count depends on the fields compared. A diagnostic comparing
 A purchase event is defined as a unique ORDER_ID–CUSTOMER_ID–ITEM_ID combination after exact-duplicate removal. Multiple source rows sharing that key are consolidated into one event. This is an event-counting convention, not a physical unit quantity. The request dates are shifted by a fixed offset for anonymisation; only elapsed intervals are interpreted, not original calendar seasonality.
 
 The dataset has no physical order quantities, supplier identifiers, actual procurement lead times, inventory-on-hand, reorder points, stockout flags or observed supplier-failure events. PRICE_EXACT is a recorded unit-price field and is used only descriptively.
+
+![Figure 1. Distribution of observed inter-arrival gaps on a logarithmic horizontal scale.](../results/figures/01_interarrival_distribution.png)
+
+*Note.* Intervals are calculated between distinct active request dates; the dates are shifted and are not used for calendar-seasonality claims.
 
 ## 4. Measures and methodology
 
@@ -86,6 +92,10 @@ The 19% reference is the complement of APQC's reported 81% median on-time suppli
 
 The simulation uses 60 eligible customer–item series with at least five active request dates, sampled approximately equally across four estimable frequency/irregularity profiles, and 1,000 replications per selected series. Each overall scenario/reserve cell therefore contains 60,000 simulation rows. The panel is balanced across profiles and is not population weighted. Wilson intervals quantify Monte Carlo uncertainty conditional on the simulation design.
 
+![Figure 2. Customer–item purchase-event frequency and inter-arrival irregularity.](../results/figures/02_frequency_irregularity_matrix.png)
+
+*Note.* Marker size represents machine breadth; colour represents observed production-line breadth. These are descriptive use-context proxies.
+
 ## 5. Empirical results
 
 The profile table contains 34,664 customer–item series. The higher-frequency / more-irregular group contains 3,650 series, averages 5.39 events per 365 days, has median gap CV 1.19, and mean machine and line breadth of 7.30 and 6.41. The higher-frequency / more-regular group contains 3,039 series, averages 7.01 events per 365 days, has median gap CV 0.71, and mean machine and line breadth of 3.56 and 3.34.
@@ -93,6 +103,8 @@ The profile table contains 34,664 customer–item series. The higher-frequency /
 The higher-frequency / insufficient-gap-history group contains 4,757 series and has a mean annualised event intensity of 39.73. This high average should not be interpreted as a stable high-frequency pattern: many series have too few active dates to estimate interval variability, and short observed spans can produce large annualised rates. It is excluded from the Monte Carlo eligibility panel.
 
 The lower-frequency / more-irregular group contains 3,532 series, averages 1.39 events per 365 days and has median gap CV 1.14. The lower-frequency / more-regular group contains 11,543 series, averages 1.26 events per 365 days and has median gap CV 0.50. The lower-frequency / insufficient-history group contains 8,143 series.
+
+**Table 2. Spearman rank associations across customer–item series**
 
 | Association | Spearman ρ | p-value | Interpretation |
 |---|---:|---:|---|
@@ -103,9 +115,15 @@ The lower-frequency / more-irregular group contains 3,532 series, averages 1.39 
 
 These associations do not show that broader machine use causes more frequent or irregular demand. They also do not validate machine breadth as engineering criticality.
 
+![Figure 3. Fifteen highest-frequency item groups, displayed using anonymised rank labels.](../results/figures/03_top_item_events.png)
+
+*Note.* The chart suppresses item identifiers; it ranks item groups by distinct purchase-event count.
+
 ## 6. Monte Carlo results
 
 The estimated probability of at least one uncovered demand event decreases as event-equivalent reserve increases. Under the reference scenario, the probability is 14.88% with no reserve, 4.54% with one event-equivalent, 1.22% with two and 0.55% with three. Under severe stress, the corresponding estimates are 18.68%, 6.52%, 2.47% and 1.27%.
+
+**Table 3. Simulated probability of at least one uncovered demand event by scenario and reserve**
 
 | Scenario | 0 reserve | 1 event | 2 events | 3 events |
 |---|---:|---:|---:|---:|
@@ -113,6 +131,27 @@ The estimated probability of at least one uncovered demand event decreases as ev
 | Reference | 14.88% | 4.54% | 1.22% | 0.55% |
 | Moderate stress | 16.06% | 5.23% | 1.55% | 0.74% |
 | Severe stress | 18.68% | 6.52% | 2.47% | 1.27% |
+
+**Table 4. Wilson 95% intervals for selected scenario/reserve comparisons**
+
+| Scenario | Reserve event-equivalents | Estimated probability | Wilson 95% interval |
+|---|---:|---:|---:|
+| Reference | 0 | 14.88% | 14.60%–15.17% |
+| Reference | 1 | 4.54% | 4.38%–4.71% |
+| Reference | 2 | 1.22% | 1.13%–1.31% |
+| Reference | 3 | 0.55% | 0.49%–0.61% |
+| Severe stress | 0 | 18.68% | 18.37%–19.00% |
+| Severe stress | 1 | 6.52% | 6.32%–6.72% |
+| Severe stress | 2 | 2.47% | 2.35%–2.59% |
+| Severe stress | 3 | 1.27% | 1.19%–1.37% |
+
+The Wilson intervals quantify Monte Carlo variation conditional on the selected 60-series panel and the model assumptions. They do not account for uncertainty from selecting a different panel or for misspecification of the assumed delay scenarios.
+
+![Figure 4. Simulated probability of uncovered demand events by scenario and reserve cover.](../results/figures/04_reserve_coverage_tradeoff.png)
+
+![Figure 5. Sensitivity of one-event-equivalent reserve exposure to late probability and additional delay assumptions.](../results/figures/05_disruption_sensitivity.png)
+
+![Figure 6. Reserve protection by demand profile under the reference scenario.](../results/figures/06_profile_reserve_comparison.png)
 
 Profile-level outputs show higher simulated exposure for higher-frequency / more-irregular series. In the reference scenario, this profile has a 29.57% probability of at least one uncovered event with no reserve and 13.17% with one event-equivalent reserve. Higher-frequency / more-regular series show 12.71% and 2.25%, respectively. Lower-frequency / more-irregular series show 14.15% and 2.22%; lower-frequency / more-regular series show 3.11% and 0.53%.
 
@@ -184,3 +223,12 @@ Ye, Y., Lu, Y., Robinson, P., & Narayanan, A. (2022). An empirical Bayes approac
 10. **What is the managerial implication?** Review frequency and timing irregularity together; use machine/line breadth as context and validate criticality with engineering.
 11. **What are the key limitations?** No quantities, supplier IDs, actual lead times, inventory positions, maintenance failures or stockout labels; scenarios are assumptions and the panel is balanced, not population weighted.
 12. **What would improve the study?** Join transactions to quantities, supplier receipt dates, inventory balances and maintenance/stockout outcomes, then validate physical service and cost effects.
+
+
+## Appendix C. Figure and table register
+
+- **Table 1:** Dataset audit and analytical sample.
+- **Table 2:** Spearman rank associations across customer–item series.
+- **Table 3:** Simulated probability of at least one uncovered demand event by scenario and reserve.
+- **Table 4:** Wilson 95% intervals for selected scenario/reserve comparisons.
+- **Figures 1–6:** Inter-arrival distribution; frequency–irregularity matrix; ranked anonymised item groups; scenario/reserve trade-off; disruption sensitivity; profile-level reserve comparison.
