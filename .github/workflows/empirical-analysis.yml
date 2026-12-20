@@ -162,3 +162,5 @@ jobs:
             git commit -m "Add reproducible empirical supply-risk results"
             git push
           fi
+
+# Fresh independent reproduction requested 20 Dec 2026 after literature and manuscript audit.

@@ -81,3 +81,14 @@ All project batches are complete. No further scheduled research runs are needed.
 - Consolidated the manuscript source in `paper/research_paper_draft.md`, including the observed data audit, demand profiles, Spearman associations, Monte Carlo scenario results, evidence boundaries, APA-style references and viva preparation. Updated editable DOCX/PDF renderings are attached in the associated conversation; PDF extraction QA confirms 10 pages and the viva section is present.
 - QA boundary: this run independently reproduced source parsing, hashes, duplicate handling and event-key counts. It did not rerun `src/run_analysis.py` end-to-end or independently regenerate Monte Carlo tables. The existing GitHub Actions run 50237836176 remains the recorded successful full-pipeline run from 18 December 2026.
 - Raw transaction rows and customer/item identifiers remain excluded from the repository.
+
+
+## Independent literature synthesis and fresh reproduction trigger — 20 December 2026
+
+- Re-inspected current main head before editing: `f9c2e3e591fe322b714f15bfbd644006290f3fc2`. Confirmed manuscript, analysis code, audit JSON, simulation assumptions, aggregate tables and Actions workflow are present.
+- Rechecked current Zenodo record: version v1 published 10 April 2026, last modified 20 November 2026; full release states 24,532 orders, 285,941 order lines and 238 companies, six CSV files, CC BY 4.0. Published MD5 checksums are unchanged from the workflow manifest. The user archive's six SHA-256 values had already been matched to the committed audit.
+- Rechecked literature records: Pennings et al. (2017) title/authors/pages; Lengu et al. (2014) exact title/authors/pages; Wang and Syntetos (2011) title and metadata; Turrini and Meissner (2019) title, data settings and method; Ye et al. (2022) title/authors/data setting/method; do Rego and de Mesquita (2015) title, 10,032 SKU scope and simulation design. See the updated matrix's institutional/publisher record links.
+- Replaced the short literature overview in the manuscript with a critical synthesis that distinguishes each study's research question, evidence, method, finding and limits relative to the present dataset.
+- Rebuilt `docs/literature_review_matrix.md` into a critical matrix with 12 entries, including explicit data/method/findings/limitations/relevance and a research-gap synthesis.
+- Pipeline reproducibility is still not independently rerun end-to-end in this environment. The previously successful 18 Dec Actions run used the workflow's 1,000 replications per selected series; the local Python default is 1,500, so any local rerun must explicitly pass `--n-sims 1000`, seed 42, 14-day base window and 60 series to compare like-for-like.
+- Triggering a fresh full GitHub Actions run by a workflow-file push in this commit. Verify the run and resulting aggregate output commit before claiming independent end-to-end reproduction. Raw rows and customer/item identifiers remain excluded.
