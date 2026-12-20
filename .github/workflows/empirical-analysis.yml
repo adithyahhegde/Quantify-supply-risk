@@ -166,3 +166,86 @@ jobs:
 # Fresh independent reproduction requested 20 Dec 2026 after literature and manuscript audit.
 
 # Trigger a clean rerun of the exact committed 1000-replication analysis for final QA.
+
+  render-manuscript:
+    needs: analyse
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out latest main after empirical analysis
+        uses: actions/checkout@v4
+
+      - name: Install Pandoc and LibreOffice
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pandoc libreoffice-writer fonts-liberation
+
+      - name: Install manuscript QA tools
+        run: python -m pip install --upgrade pypdf python-docx
+
+      - name: Render editable DOCX and PDF from validated Markdown
+        run: |
+          set -euo pipefail
+          mkdir -p paper/final
+          pandoc paper/research_paper_draft.md \
+            --from markdown+pipe_tables+implicit_figures \
+            --to docx \
+            --number-sections \
+            --toc \
+            --resource-path=. \
+            --metadata title="Quantifying Replenishment Disruption Risk for Industrial Spare Parts" \
+            --metadata author="Adithya H Hegde" \
+            --output paper/final/research_paper.docx
+          libreoffice --headless --convert-to pdf \
+            --outdir paper/final paper/final/research_paper.docx
+          test -s paper/final/research_paper.docx
+          test -s paper/final/research_paper.pdf
+
+      - name: Validate manuscript content and embedded figures
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          from pypdf import PdfReader
+
+          docx = Path("paper/final/research_paper.docx")
+          pdf = Path("paper/final/research_paper.pdf")
+          with ZipFile(docx) as archive:
+              media = [n for n in archive.namelist() if n.startswith("word/media/")]
+          reader = PdfReader(str(pdf))
+          text = "\\n".join(page.extract_text() or "" for page in reader.pages)
+          required = [
+              "Abstract", "References", "14.88%", "4.54%",
+              "18.68%", "6.52%", "Appendix B", "Viva preparation"
+          ]
+          missing = [term for term in required if term.lower() not in text.lower()]
+          assert len(media) >= 6, f"Expected six embedded figures; found {len(media)}"
+          assert len(reader.pages) >= 8, f"Unexpectedly short PDF: {len(reader.pages)} pages"
+          assert not missing, f"Missing required manuscript content: {missing}"
+          print(f"DOCX: {docx.stat().st_size:,} bytes; embedded figures: {len(media)}")
+          print(f"PDF: {pdf.stat().st_size:,} bytes; pages: {len(reader.pages)}")
+          print("Manuscript content and figure QA passed.")
+          PY
+
+      - name: Commit final manuscript deliverables
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add paper/final/research_paper.docx paper/final/research_paper.pdf
+          if git diff --cached --quiet; then
+            echo "Final manuscript binaries are unchanged."
+          else
+            git commit -m "Add validated research manuscript DOCX and PDF"
+            git push
+          fi
+
+      - name: Upload final manuscript artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: final-supply-risk-manuscript
+          path: |
+            paper/final/research_paper.docx
+            paper/final/research_paper.pdf
+          if-no-files-found: error
+          retention-days: 30
