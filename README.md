@@ -53,6 +53,8 @@ Descriptive statistics, purchase-event inter-arrival analysis, frequency/irregul
 
 ## Project files
 
+- `paper/research_paper_draft.md`: current working manuscript draft (not yet final submission-ready).
+
 - AGENT_BATCH_PROMPT.md: batch-based execution specification.
 - reports/empirical_results.md: verified data audit, demand profiles, statistical associations and Monte Carlo outputs.
 - results/figures/ and results/tables/: reproducible, aggregated analysis outputs.
