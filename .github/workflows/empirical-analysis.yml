@@ -192,7 +192,7 @@ jobs:
             --to docx \
             --number-sections \
             --toc \
-            --resource-path=. \
+            --resource-path=.:paper \
             --metadata title="Quantifying Replenishment Disruption Risk for Industrial Spare Parts" \
             --metadata author="Adithya H Hegde" \
             --output paper/final/research_paper.docx

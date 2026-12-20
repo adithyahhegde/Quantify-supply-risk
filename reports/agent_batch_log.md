@@ -121,3 +121,12 @@ All project batches are complete. No further scheduled research runs are needed.
 - Added a dependent GitHub Actions job, `render-manuscript`, which runs only after the empirical analysis job succeeds. It uses Pandoc to convert the latest `paper/research_paper_draft.md` into editable DOCX with numbered sections, table of contents and embedded relative-path figures, then LibreOffice to render PDF.
 - Added QA assertions for both binary files, at least six embedded DOCX figures, minimum PDF page count and presence of required results and viva sections. The workflow is configured to commit the rendered DOCX/PDF under `paper/final/` and upload a 30-day artifact only after QA passes.
 - Workflow change committed as `105a11503a388e70d94842aff7fddb39c1421375`. The resulting GitHub Actions run `50624542079` was in progress at the time of this log entry; its manuscript-rendering job has not yet been verified. Do not treat DOCX/PDF as final until that job passes and the generated files are inspected.
+
+
+## Manuscript rendering failure diagnosis and correction — 20 December 2026
+
+- Inspected failed GitHub Actions run 50624542079. The empirical-analysis job completed successfully, including fresh checksum verification, statistical profiling and Monte Carlo execution.
+- The rendering job successfully produced DOCX and PDF, but Pandoc logged six warnings: it could not resolve the Markdown image paths `../results/figures/*.png`. QA correctly failed because the DOCX contained zero embedded media files. The workflow did not commit the incomplete binaries.
+- Root cause: Pandoc's resource search path contained only the repository root, while figure paths are authored relative to `paper/research_paper_draft.md`. Updated the Pandoc resource path to include the `paper` directory so the existing relative image references resolve to the validated `results/figures/` assets.
+- This correction does not alter empirical outputs or manuscript claims. Next Actions run must confirm six embedded images, readable PDF extraction, required result values and successful artifact/commit steps before final-document status is granted.
+- No raw transaction rows or customer/item identifiers are committed.
