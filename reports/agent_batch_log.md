@@ -69,3 +69,15 @@ All project batches are complete. No further scheduled research runs are needed.
 - Verified the bibliographic metadata and titles for Tang (2006), Tomlin (2006), Ho et al. (2015), Snyder et al. (2016), do Rego and de Mesquita (2015), Wang and Syntetos (2011), Pennings et al. (2017), Turrini and Meissner (2019), Ye et al. (2022), and the B2B-Parts-Rec Zenodo record against publisher, institutional or Zenodo records.
 - The draft's main empirical results are traced to committed CSV outputs and the data-quality/simulation JSON. No new empirical estimates were invented. The manuscript retains the explicit limitations on physical quantities, supplier IDs, actual lead times, inventory and stockout observations.
 - Remaining work: finalise and expand the critical literature synthesis; independently reproduce the analysis locally or via a fresh workflow run against the uploaded checksummed files; review all figures and tables; ensure APA 7 formatting and any required university front matter; and produce/commit final manuscript deliverables only after QA.
+
+
+## Independent source-data reproduction and manuscript consolidation — 20 December 2026
+
+- Independently parsed the user-supplied six-file ZIP using the pipeline's nine analytical fields. Reproduced 285,941 raw rows, 45,245 exact duplicates removed, zero exclusions for missing IDs/invalid dates, 221,886 consolidated event keys, 24,532 orders, 238 customers and 21,143 items.
+- Independently calculated all six CSV SHA-256 hashes; each matched the corresponding value in `results/data_quality_audit.json`.
+- Reconciled the 44,781 all-14-column duplicate diagnostic against the 45,245 nine-field pipeline count. Different comparison field sets explain the difference; no extra deletion was made.
+- Confirmed the shifted date range parses as 2024-01-02 to 2029-12-20. A preliminary day-first parsing diagnostic for ISO dates is superseded.
+- Rechecked the cited literature metadata against publisher or institutional records. APQC's displayed 81.0% median and sample size 2,205 support use of 19% only as an external reference scenario.
+- Consolidated the manuscript source in `paper/research_paper_draft.md`, including the observed data audit, demand profiles, Spearman associations, Monte Carlo scenario results, evidence boundaries, APA-style references and viva preparation. Updated editable DOCX/PDF renderings are attached in the associated conversation; PDF extraction QA confirms 10 pages and the viva section is present.
+- QA boundary: this run independently reproduced source parsing, hashes, duplicate handling and event-key counts. It did not rerun `src/run_analysis.py` end-to-end or independently regenerate Monte Carlo tables. The existing GitHub Actions run 50237836176 remains the recorded successful full-pipeline run from 18 December 2026.
+- Raw transaction rows and customer/item identifiers remain excluded from the repository.

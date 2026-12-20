@@ -29,8 +29,7 @@ The contribution is an interpretable decision analysis combining:
 1. Demand frequency: how often a customer requests a particular item.
 2. Demand irregularity: how consistently or unpredictably those purchase events occur.
 3. Operational reach: how many distinct machines and production lines appear with the item. This is a use-breadth proxy, not proof of engineering criticality.
-4. Price exposure: recorded item-price amounts associated with purchase events, used as an exposure proxy rather than a loss estimate.
-5. Descriptive unit-price context: median recorded unit price, used only as a descriptive field because quantities are unavailable.
+4. Descriptive unit-price context: median recorded unit price, used only as a descriptive field because quantities are unavailable; no spend, shortage cost or price-weighted exposure is estimated.
 6. Disruption simulation: Monte Carlo resampling of paired observed inter-arrival gaps and arrival-date event counts under clearly labelled late-replenishment assumptions.
 7. Protection trade-off: compare 0, 1, 2 and 3 demand-event equivalents of reserve cover to show how much simulated exposure remains uncovered.
 
@@ -53,7 +52,7 @@ Descriptive statistics, purchase-event inter-arrival analysis, frequency/irregul
 
 ## Project files
 
-- `paper/research_paper_draft.md`: current working manuscript draft (not yet final submission-ready).
+- `paper/research_paper_draft.md`: consolidated manuscript source, including empirical results, limitations, references and viva preparation.
 
 - AGENT_BATCH_PROMPT.md: batch-based execution specification.
 - reports/empirical_results.md: verified data audit, demand profiles, statistical associations and Monte Carlo outputs.
@@ -82,6 +81,10 @@ Generated tables and graphs are written under results/. The GitHub Actions workf
 - Data audit: 285,941 source rows, 45,245 exact duplicate rows removed, 221,886 consolidated purchase-event keys, 238 customers and 21,143 items; no missing identifiers/request dates were excluded.
 - Reference scenario: modelled probability of at least one uncovered purchase event was 14.88% with no event-equivalent reserve and 4.54% with a one-event-equivalent reserve in the balanced 60-series simulation panel.
 - These are conditional simulation outputs, not observed stockout probabilities, supplier failure rates, physical inventory service levels or financial losses.
+
+## Manuscript and submission files
+
+The editable DOCX and PDF working renderings are attached in the associated ChatGPT conversation. Check faculty-specific front matter and formatting requirements before final submission.
 
 ## Research integrity
 
