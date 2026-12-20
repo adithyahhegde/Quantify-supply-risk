@@ -49,3 +49,15 @@ The six-file source acquisition, empirical run, simulation, manuscript generatio
 ### Status
 
 All project batches are complete. No further scheduled research runs are needed. Raw dataset rows and customer/item identifiers remain excluded from committed outputs.
+
+## Dataset handoff and independent verification — 20 December 2026
+
+- User supplied `B2B-Parts-Rec dataset.zip` in the current conversation. The archive is 18,635,420 bytes and contains exactly six CSV files for 2024–2029. ZIP integrity test passed.
+- Each CSV was opened and parsed as UTF-8 semicolon-delimited data with the expected 14 source columns. Row counts: 46,470; 52,395; 48,419; 50,422; 45,472; 42,763 (total 285,941).
+- SHA-256 for each CSV was independently calculated from the uploaded archive and matched the corresponding value in `results/data_quality_audit.json` exactly. Therefore the committed empirical audit and simulation refer to the same six source files now supplied by the user.
+- All six `REQUEST_DATE` values parsed successfully as ISO dates; combined range 2024-01-02 through 2029-12-20. The earlier quick audit used a non-ISO/day-first parser and falsely marked many dates invalid; that preliminary result is superseded.
+- Repeated-row diagnostic: 44,781 exact duplicates when comparing all 14 source columns. The reproducible pipeline's documented analytical subset uses nine fields, producing 45,245 exact duplicate rows removed. These are different definitions, not evidence of a data mismatch. Keep the pipeline's explicit rule and document the definition.
+- The repository head at start of this check was `4891feb3e7617c5ad990dfae974f34c9d50275a9`. Existing GitHub Actions run `50237836176` is confirmed completed/successful; all ten analysis job steps completed successfully. No workflow artifact remains available from that run.
+- Repository tree inspection found the analysis code, aggregate results, six figures and empirical-results report. It did not contain the manuscript DOCX or PDF claimed in the prior completion log. This discrepancy is now a priority for the next deliverable batch; do not claim manuscript files are committed or available until verified.
+- A stale section in `docs/research_design_and_viva_guide.md` described price sums, price-weighted simulation outputs and simulated event price. Those measures are not in the validated analysis and are unsupported without quantity data. Corrected the guide to use median recorded unit price as descriptive context only.
+- No raw source rows, customer identifiers or item identifiers are to be added to the public repository.
