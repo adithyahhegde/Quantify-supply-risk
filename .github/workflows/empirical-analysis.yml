@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "src/run_analysis.py"
+      - "src/format_manuscript_docx.py"
       - ".github/workflows/empirical-analysis.yml"
       - "requirements.txt"
   workflow_dispatch:
@@ -219,6 +220,24 @@ jobs:
           assert abs(section.right_margin.inches - 1.0) < 0.03, "Unexpected right margin"
           assert section._sectPr.find(qn("w:pgBorders")) is not None, "Missing page border"
           assert doc.paragraphs[0].text == "PES UNIVERSITY", "Missing institutional title page"
+          in_references = False
+          reference_paragraphs = []
+          for paragraph in doc.paragraphs:
+              label = paragraph.text.strip()
+              style_name = paragraph.style.name if paragraph.style else "Normal"
+              if label.lower() == "references":
+                  in_references = True
+                  continue
+              if in_references and (style_name.startswith("Heading") or label.lower().startswith("appendix")):
+                  break
+              if in_references and label:
+                  reference_paragraphs.append(paragraph)
+          assert reference_paragraphs, "No reference entries found"
+          for paragraph in reference_paragraphs:
+              left = paragraph.paragraph_format.left_indent
+              first = paragraph.paragraph_format.first_line_indent
+              assert left is not None and abs(left.inches - 0.5) < 0.02, "APA reference left indent missing"
+              assert first is not None and abs(first.inches + 0.5) < 0.02, "APA hanging indent missing"
           reader = PdfReader(str(pdf))
           page = reader.pages[0].mediabox
           assert abs(float(page.width) - 595.276) < 1.0 and abs(float(page.height) - 841.89) < 1.0, "PDF is not A4"
