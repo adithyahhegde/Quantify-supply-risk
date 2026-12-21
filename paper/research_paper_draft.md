@@ -18,9 +18,13 @@ The study does not estimate supplier reliability, physical stockout probability,
 
 # 2. Critical literature review
 
+## 2.1 Supply-chain disruption management
+
 The literature relevant to this study falls into two connected but distinct streams: supply-chain disruption management and intermittent spare-parts demand. The distinction matters because the first stream often models supplier-side disruption and mitigation, while the second studies the stochastic behaviour of demand and its consequences for forecasting and inventory control. The present transaction file observes neither supplier receipt performance nor physical inventory outcomes, so it draws on both streams without claiming to reproduce their performance measures.
 
 Tang (2006) provides a broad synthesis of quantitative supply-chain risk-management strategies, including mitigation and contingency approaches. Its value here is conceptual: it frames risk management as a decision problem under uncertainty rather than a single forecast. Tomlin (2006) develops a model-based comparison of mitigation and contingency strategies for supply disruption. This is more directly relevant to the protection question, but its conclusions depend on modelled supplier reliability, capacity and disruption assumptions. Those variables are absent from B2B-Parts-Rec; consequently, the present study treats delay probability and duration as scenarios rather than empirical supplier parameters. Ho et al. (2015) map risk definitions, sources and mitigation approaches across a broad literature. Their review supports the multi-source framing of supply-chain risk but does not provide a dataset-specific parameter for this study. Snyder et al. (2016) review operations-research and management-science models for supply-chain disruptions, showing the role of inventory, sourcing and facility decisions. Their review also highlights a boundary: many disruption models require structural information and outcomes not recorded in the current transactions.
+
+The spare-parts demand stream explains why a simple average rate can be an incomplete description.## 2.2 Intermittent spare-parts demand
 
 The spare-parts demand stream explains why a simple average rate can be an incomplete description. Wang and Syntetos (2011) connect forecasting to maintenance-driven demand generation and show that maintenance information can improve forecasting under some conditions. The current dataset contains machine and line associations but no failure, maintenance or work-order records; machine/line breadth therefore provides context only and cannot stand in for maintenance drivers. Lengu et al. (2014) empirically compare compound demand distributions and develop a distribution-based classification scheme for intermittent spare-parts demand. Their work supports demand segmentation and cautions against assuming a normal distribution. The present analysis does not fit compound distributions: its purpose is a transparent event-timing screen, and the event-count unit cannot be interpreted as physical demand quantity.
 
@@ -28,13 +32,19 @@ do Rego and de Mesquita (2015) conduct a large simulation study across 10,032 au
 
 Ye et al. (2022) propose a nonparametric empirical-Bayes forecasting approach for complex demand intermittency and irregularity, evaluated on 46,272 automotive spare-part SKUs. Their results show the potential value of modelling the interaction between intermittency and irregularity, with inventory-efficiency and backorder outcomes. This supports the conceptual decision to profile frequency and timing variability jointly. The current study does not implement empirical Bayes or claim comparable forecasting performance; the data and MBA-level objective favour transparent descriptive segmentation and scenario analysis.
 
+The B2B-Parts-Rec release (Stefano et al., 2026) supplies the empirical domain context:## 2.3 Dataset context and research gap
+
 The B2B-Parts-Rec release (Stefano et al., 2026) supplies the empirical domain context: anonymised industrial procurement transactions with customer, item and machine/line attributes. Its record is a dataset publication, not a peer-reviewed inventory-control study. APQC's supplier on-time benchmark supplies only an external reference point for one scenario. The complement of its 81% median on-time measure (19%) is not a failure rate observed in B2B-Parts-Rec, and it is not interpreted as a supplier's probability of complete failure.
 
 **Research gap and positioning.** Existing spare-parts studies often combine demand quantities with forecasting, lead-time distributions and inventory outcomes; disruption studies often model supplier-side risk and mitigation. B2B-Parts-Rec is rich in transaction timing and operational-use context but lacks quantities, supplier IDs, actual lead times, inventory positions and stockout outcomes. This study therefore occupies a narrower applied space: it combines customer–item purchase-event frequency, inter-arrival variability and machine/line use breadth, then uses paired empirical gap/event-count resampling to compare conditional exposure under explicitly assumed replenishment windows. Its contribution is an explainable monitoring and scenario-comparison framework, not a new forecasting algorithm, causal estimate, supplier reliability model or physical inventory policy.
 
 # 3. Dataset and data preparation
 
+## 3.1 Dataset source and scope
+
 The primary source is B2B-Parts-Rec (Stefano et al., 2026), an anonymised industrial B2B procurement dataset distributed as six semicolon-separated yearly CSV files. The uploaded archive passed its ZIP integrity test. Each CSV was parsed successfully and its SHA-256 hash matched the corresponding value in the repository's committed data-quality audit.
+
+**Table 1. Dataset audit and analytical sample**## 3.2 Data cleaning and analytical sample
 
 **Table 1. Dataset audit and analytical sample**
 
@@ -52,7 +62,11 @@ The primary source is B2B-Parts-Rec (Stefano et al., 2026), an anonymised indust
 
 The exact-duplicate count depends on the fields compared. A diagnostic comparing all 14 source columns identifies 44,781 repeated rows. The analysis pipeline compares its nine analytical fields and identifies 45,245 exact duplicates. These are different definitions, not evidence that the archive differs from the source. The documented nine-field rule is retained.
 
+A purchase event is defined as a unique ORDER_ID–CUSTOMER_ID–ITEM_ID combination## 3.3 Purchase-event definition
+
 A purchase event is defined as a unique ORDER_ID–CUSTOMER_ID–ITEM_ID combination after exact-duplicate removal. Multiple source rows sharing that key are consolidated into one event. This is an event-counting convention, not a physical unit quantity. The request dates are shifted by a fixed offset for anonymisation; only elapsed intervals are interpreted, not original calendar seasonality.
+
+The dataset has no physical order quantities, supplier identifiers, actual procurement lead times, inventory-on-hand, reorder points, stockout flags or observed supplier-failure events.## 3.4 Data availability and evidence boundaries
 
 The dataset has no physical order quantities, supplier identifiers, actual procurement lead times, inventory-on-hand, reorder points, stockout flags or observed supplier-failure events. PRICE_EXACT is a recorded unit-price field and is used only descriptively.
 
@@ -62,15 +76,23 @@ The dataset has no physical order quantities, supplier identifiers, actual procu
 
 # 4. Measures and methodology
 
+## 4.1 Demand measures
+
 **Purchase-event intensity** is the number of customer–item purchase events divided by the observed span in days and multiplied by 365. It is a descriptive event rate, not unit consumption.
 
 **Inter-arrival gap** is the elapsed number of days between consecutive active request dates for a customer–item series. **Gap coefficient of variation (CV)** is the standard deviation of inter-arrival gaps divided by their mean. Higher CV indicates greater variation in observed timing. Series with insufficient active-date history are kept in a separate category rather than assigned a zero CV.
 
 Frequency and irregularity are segmented using empirical tercile cut-offs: 2.172619 annualised purchase events and 0.925196 for gap CV. Machine breadth and production-line breadth are counts of distinct machines and lines associated with a customer–item series. They are use-breadth proxies, not engineering criticality scores. Median recorded unit price is descriptive only.
 
+Spearman rank correlations assess monotonic associations## 4.2 Association analysis
+
 Spearman rank correlations assess monotonic associations among event intensity, machine breadth, line breadth, median unit price and gap CV. Correlations are descriptive and do not establish causation.
 
+The Monte Carlo procedure resamples an observed inter-arrival gap jointly## 4.3 Monte Carlo simulation design
+
 The Monte Carlo procedure resamples an observed inter-arrival gap jointly with the observed number of events on the corresponding arrival date. This pairing retains same-day event counts with the sampled timing interval. Simulated demand events are counted inside a 14-day base replenishment window and, when the simulated late event occurs, an extended window. Reserve cover is tested at 0, 1, 2 and 3 demand-event equivalents.
+
+Four scenarios are used:## 4.4 Replenishment-delay scenarios
 
 Four scenarios are used:
 
@@ -83,6 +105,8 @@ Four scenarios are used:
 
 The 19% reference is the complement of APQC's reported 81% median on-time supplier-order measure across 2,205 companies (APQC, n.d.). It is an external scenario anchor, not an estimate of this dataset's supplier reliability. Sensitivity analysis varies late probability across 10%, 19% and 30%, and additional delay across 7, 14 and 30 days.
 
+The simulation uses 60 eligible customer–item series## 4.5 Simulation panel and uncertainty
+
 The simulation uses 60 eligible customer–item series with at least five active request dates, sampled approximately equally across four estimable frequency/irregularity profiles, and 1,000 replications per selected series. Each overall scenario/reserve cell therefore contains 60,000 simulation rows. The panel is balanced across profiles and is not population weighted. Wilson intervals quantify Monte Carlo uncertainty conditional on the simulation design.
 
 ![Figure 2. Customer–item purchase-event frequency and inter-arrival irregularity.](../results/figures/02_frequency_irregularity_matrix.png)
@@ -91,11 +115,15 @@ The simulation uses 60 eligible customer–item series with at least five active
 
 # 5. Empirical results
 
+## 5.1 Demand profile results
+
 The profile table contains 34,664 customer–item series. The higher-frequency / more-irregular group contains 3,650 series, averages 5.39 events per 365 days, has median gap CV 1.19, and mean machine and line breadth of 7.30 and 6.41. The higher-frequency / more-regular group contains 3,039 series, averages 7.01 events per 365 days, has median gap CV 0.71, and mean machine and line breadth of 3.56 and 3.34.
 
 The higher-frequency / insufficient-gap-history group contains 4,757 series and has a mean annualised event intensity of 39.73. This high average should not be interpreted as a stable high-frequency pattern: many series have too few active dates to estimate interval variability, and short observed spans can produce large annualised rates. It is excluded from the Monte Carlo eligibility panel.
 
 The lower-frequency / more-irregular group contains 3,532 series, averages 1.39 events per 365 days and has median gap CV 1.14. The lower-frequency / more-regular group contains 11,543 series, averages 1.26 events per 365 days and has median gap CV 0.50. The lower-frequency / insufficient-history group contains 8,143 series.
+
+**Table 2. Spearman rank associations across customer–item series**## 5.2 Association results
 
 **Table 2. Spearman rank associations across customer–item series**
 
@@ -114,6 +142,8 @@ These associations do not show that broader machine use causes more frequent or 
 
 # 6. Monte Carlo results
 
+## 6.1 Overall reserve-coverage results
+
 The estimated probability of at least one uncovered demand event decreases as event-equivalent reserve increases. Under the reference scenario, the probability is 14.88% with no reserve, 4.54% with one event-equivalent, 1.22% with two and 0.55% with three. Under severe stress, the corresponding estimates are 18.68%, 6.52%, 2.47% and 1.27%.
 
 **Table 3. Simulated probability of at least one uncovered demand event by scenario and reserve**
@@ -124,6 +154,8 @@ The estimated probability of at least one uncovered demand event decreases as ev
 | Reference | 14.88% | 4.54% | 1.22% | 0.55% |
 | Moderate stress | 16.06% | 5.23% | 1.55% | 0.74% |
 | Severe stress | 18.68% | 6.52% | 2.47% | 1.27% |
+
+**Table 4. Wilson 95% intervals for selected scenario/reserve comparisons**## 6.2 Monte Carlo uncertainty
 
 **Table 4. Wilson 95% intervals for selected scenario/reserve comparisons**
 
@@ -140,11 +172,15 @@ The estimated probability of at least one uncovered demand event decreases as ev
 
 The Wilson intervals quantify Monte Carlo variation conditional on the selected 60-series panel and the model assumptions. They do not account for uncertainty from selecting a different panel or for misspecification of the assumed delay scenarios.
 
+![Figure 4. Simulated probability of uncovered demand events by scenario and reserve cover.]## 6.3 Sensitivity and reserve trade-offs
+
 ![Figure 4. Simulated probability of uncovered demand events by scenario and reserve cover.](../results/figures/04_reserve_coverage_tradeoff.png)
 
 ![Figure 5. Sensitivity of one-event-equivalent reserve exposure to late probability and additional delay assumptions.](../results/figures/05_disruption_sensitivity.png)
 
 ![Figure 6. Reserve protection by demand profile under the reference scenario.](../results/figures/06_profile_reserve_comparison.png)
+
+Profile-level outputs show higher simulated exposure## 6.4 Results by demand profile
 
 Profile-level outputs show higher simulated exposure for higher-frequency / more-irregular series. In the reference scenario, this profile has a 29.57% probability of at least one uncovered event with no reserve and 13.17% with one event-equivalent reserve. Higher-frequency / more-regular series show 12.71% and 2.25%, respectively. Lower-frequency / more-irregular series show 14.15% and 2.22%; lower-frequency / more-regular series show 3.11% and 0.53%.
 
@@ -152,17 +188,27 @@ Sensitivity analysis with one event-equivalent reserve ranges from 4.49% under a
 
 # 7. Discussion and managerial implications
 
+## 7.1 Interpretation of the findings
+
 First, purchase-event frequency and timing irregularity should be reviewed separately. A high-frequency series can still have irregular timing, and the combination of higher frequency and irregular timing has the highest simulated exposure in the selected panel. A policy based only on average event frequency could overlook this distinction.
 
+Second, machine and production-line breadth add operational context.## 7.2 Operational reach and prioritisation
+
 Second, machine and production-line breadth add operational context. The positive associations with event intensity and gap CV suggest that some items are observed across more machines or lines, but breadth is not proof of criticality. Maintenance and engineering teams must assess failure consequences and equipment dependencies before assigning priority.
+
+Third, event-equivalent reserve scenarios can help compare relative exposure,## 7.3 Use of reserve scenarios in decisions
 
 Third, event-equivalent reserve scenarios can help compare relative exposure, but they cannot be converted into physical stock quantities. That conversion requires quantities, bills of material, consumption, lead-time observations, service targets and carrying/shortage costs. The practical use is screening and scenario discussion, not automatic reorder-point setting.
 
 # 8. Limitations
 
+# 8.1 Study limitations
+
 The data contains no physical quantities, supplier IDs, actual lead times, inventory positions, maintenance failures or stockout outcomes. Purchase-event frequency is not physical consumption; reserve event-equivalents are not stock units; simulated uncovered events are not actual stockouts. Late probabilities and delay durations are assumptions. APQC's benchmark is cross-company context, not dataset-specific calibration. Request dates are shifted, so calendar seasonality is not inferred. Machine and line breadth are use-reach proxies, not engineering criticality. Median unit price cannot support spend or shortage-cost estimates without quantities. The balanced 60-series panel is not population weighted. Monte Carlo confidence intervals quantify simulation uncertainty conditional on the model, not all data and scenario uncertainty.
 
 # 9. Conclusion
+
+# 9.1 Conclusion
 
 This study combines purchase-event timing analysis with Monte Carlo resampling to examine replenishment-delay exposure for industrial spare-parts demand. The 285,941 source rows yield 221,886 consolidated purchase-event keys after the documented duplicate rule. Frequency and timing regularity differ across customer–item combinations, and event intensity is positively associated with machine and line breadth. The simulation identifies higher-frequency / more-irregular series as the most exposed profile in the balanced panel. Under the reference scenario, one event-equivalent reserve reduces the estimated probability of any uncovered event from 14.88% to 4.54%; under severe stress, it reduces the estimate from 18.68% to 6.52%.
 
